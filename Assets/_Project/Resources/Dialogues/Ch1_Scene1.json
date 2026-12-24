@@ -1,0 +1,49 @@
+{
+  "sceneId": "Ch1_Scene1",
+  "backgroundId": "LangChay_Dem",
+  "lines": [
+    {
+      "speaker": "Trieu Van",
+      "portraitId": "TrieuVan_Determined",
+      "position": 0,
+      "text": "Quan Khan Vang dang bao vay ngoi lang! Ky Su, xin hay dan dat ky ngoc pha vong vay!",
+      "vfx": "FireSparks",
+      "sfx": "BattleDrums"
+    },
+    {
+      "speaker": "Tuong Khan Vang",
+      "portraitId": "KhanVang_Angry",
+      "position": 2,
+      "text": "Thuong thien da chet, hoang thien duong lap! Ke nao can duong deu phai bo mang!",
+      "vfx": "",
+      "sfx": ""
+    },
+    {
+      "speaker": "Ky Su",
+      "portraitId": "KySu_Calm",
+      "position": 0,
+      "text": "Dich mang thuoc tinh Hoa! Ta nen ket hop ngoc Thuy de khac che (1.5x sat thuong).",
+      "choices": [
+        {
+          "label": "A. Tin tuong Trieu Van - De nguoi tien phong! (+10 Hao cam)",
+          "affinityHeroId": "hero_trieuvan",
+          "affinityDelta": 10,
+          "nextLineIndex": 3
+        },
+        {
+          "label": "B. Giu doi hinh can trong, quan sat ban co truoc.",
+          "affinityHeroId": "hero_trieuvan",
+          "affinityDelta": 3,
+          "nextLineIndex": 3
+        }
+      ]
+    },
+    {
+      "speaker": "Trieu Van",
+      "portraitId": "TrieuVan_Determined",
+      "position": 0,
+      "text": "Da ro! Hay ghep 3 vien ngoc cung mau tren ban co de tan cong va nap No Khi!",
+      "triggerGameplay": "HighlightTutorialMatch"
+    }
+  ]
+}

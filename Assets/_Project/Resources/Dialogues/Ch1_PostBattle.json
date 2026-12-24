@@ -1,0 +1,19 @@
+{
+  "sceneId": "Ch1_PostBattle",
+  "backgroundId": "LangChay_BinhMinh",
+  "lines": [
+    {
+      "speaker": "Trieu Van",
+      "portraitId": "TrieuVan_Determined",
+      "position": 0,
+      "text": "Quan Khan Vang da tan ra! Ngoi lang da duoc an toan, da ta Ky Su!",
+      "vfx": "VictoryGlow"
+    },
+    {
+      "speaker": "Ky Su",
+      "portraitId": "KySu_Calm",
+      "position": 0,
+      "text": "Day moi chi la khoi dau. Phia truoc Ho Lao Quan, Lu Bo dang doi chung ta..."
+    }
+  ]
+}

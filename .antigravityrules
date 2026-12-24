@@ -1,0 +1,8 @@
+# Quy tắc dự án: Loạn Thế Kỳ Ngọc (Three Kingdoms Match-3 RPG)
+
+1. Không dùng thư viện bên thứ 3 chưa cài (chỉ dùng Unity chuẩn, Unity UI/TextMeshPro và `Newtonsoft.Json`; dùng Coroutine thay cho DOTween ở giai đoạn khung).
+2. Tách biệt hoàn toàn Pure C# logic (ví dụ `BoardModel`, `TileData`, `ElementChart`, `PlayerSaveData`) và Unity `MonoBehaviour`.
+3. Mọi mã C# đặt dưới `Assets/_Project/Scripts/` và dùng namespace `LoanTheKyNgoc.<ModuleName>`.
+4. Mọi trường cấu hình trên Inspector dùng `[SerializeField] private`, không để `public` bừa bãi.
+5. Không tạo vòng lặp vô tận trong Coroutine và luôn kiểm tra `null` trước khi gọi sự kiện qua `GameEvents`.
+6. Tương thích Unity 6 (`6000.0.0f1`+): tránh API mới chỉ có ở bản patch cao hơn (ví dụ ưu tiên `FindFirstObjectByType` hoặc fallback chuẩn, tránh `Rigidbody2D.linearVelocity`).

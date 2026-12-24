@@ -1,79 +1,43 @@
-# 1stunity — Dự án Unity 6 kết nối với Google Antigravity
+# Loạn Thế Kỳ Ngọc (Three Kingdoms Match-3 RPG) — Unity 6
 
-Đây là bộ khung dự án **Unity 6 (6000.x LTS)** trống, đã được cấu hình sẵn `.gitignore`, `Packages/manifest.json`, `ProjectSettings/ProjectVersion.txt` và cấu trúc thư mục `Assets/` để bạn mở nhanh bằng Unity Hub và kết nối trực tiếp với **Google Antigravity**.
+Dự án game **2D Match-3 RPG chủ đề Tam Quốc** xây dựng trên **Unity 6** theo kiến trúc **Modular MVC + Static Event Bus + Data-Driven (`ScriptableObject` & JSON)**.
 
-## 1. Cấu trúc thư mục
+## 1. Chơi thử ngay trong Unity 6
+
+1. Kéo code mới nhất trên máy Mac:
+   ```bash
+   cd /Users/quangnguyen/1stunity && git pull
+   ```
+2. Mở dự án trong **Unity 6**, chờ Unity tải `com.unity.nuget.newtonsoft-json` và biên dịch xong script (0 Console Errors).
+3. **Cách 1 (Khuyến nghị — tạo đủ Asset & Scene):**
+   - Trên thanh menu Unity chọn **Tools → Loan The Ky Ngoc → Generate Starter Assets & Test Scene**.
+   - Bấm nút **1. Generate Hero & Stage Data** (tạo đủ 5 Danh Tướng, Nhánh Chuyển Chức, 5 Chương trong `Assets/_Project/Data/`).
+   - Bấm nút **2. Build Playable Battle Scene** (tạo và mở `Assets/_Project/Scenes/02_Battle.unity`).
+   - Bấm **Play (`▶`)** để chơi thử ngay Chương 1!
+4. **Cách 2 (Chơi nhanh):** Bấm thẳng **Play (`▶`)** ở bất kỳ scene trống nào — `BattleSceneBuilder` sẽ tự khởi tạo dữ liệu mẫu và dựng bàn cờ để bạn chơi thử ngay.
+
+## 2. Checklist kiểm thử nhanh (6 hạng mục TDD)
+
+- **Mở màn Chương 1:** Khung thoại `Ch1_Scene1.json` chạy chữ Typewriter, chọn lựa chọn A (`+10` Hảo cảm Triệu Vân) rồi vào bàn cờ.
+- **Match-3 7×7:** Click 2 ô liền kề hoặc kéo vuốt; ghép 4 tạo `LineH/LineV`, ghép L/T tạo `Bomb3x3`, ghép 5 tạo `Rainbow`; đổi 2 ngọc đặc biệt tạo Combo Đại Trận Pháp; tự xáo nếu kẹt bàn cờ.
+- **Khắc hệ Ngũ Hành & Cột dọc:** Ăn ngọc Thủy nạp Nộ cho Triệu Vân; bắn vào Tướng Khăn Vàng (hệ Hỏa) gây `1.5x` sát thương; cột trống thưởng **Ghost Tile x2 Nộ**.
+- **Kỹ năng & Hội thoại giữa trận:** Đầy Nộ Triệu Vân bật thoại `Ch1_MidBattle.json`, bấm thẻ tướng Triệu Vân biến 3 ô thành ngọc Thủy + sát thương đơn.
+- **5 Chương & Cơ chế Boss:** Dùng thanh nút `Ch1`–`Ch5` ở góc trên để chuyển nhanh sang Lữ Bố (≤50% HP khóa 4 ô `CrackedEarth`), Đổng Trác (thả `Fog`), Ô Sào (`Ice` + `CountdownBarrel`), Xích Bích (`SoutheastWind` +30% Hỏa).
+- **Lên Sao 4★ & Chuyển Chức:** Bấm nút `4*/ChuyenChuc` trên thanh trên để nâng Triệu Vân lên 4★ (`MaxMana` giảm `7 → 5`), bấm lần nữa để chuyển chức *Long Kỵ Tướng* (Lv40, 4★) và lưu tự động vào `savegame.json`.
+
+## 3. Cấu trúc mã nguồn (`Assets/_Project/`)
 
 ```text
-1stunity/
-├── Assets/
-│   ├── Art/          # Hình ảnh, sprite, texture, model
-│   ├── Audio/        # Nhạc nền, hiệu ứng âm thanh
-│   ├── Materials/    # Material, shader
-│   ├── Prefabs/      # Prefab dùng lại
-│   ├── Scenes/       # Các scene của game
-│   └── Scripts/      # Code C#
-├── Packages/
-│   └── manifest.json # Danh sách package Unity 6 tối giản
-├── ProjectSettings/
-│   └── ProjectVersion.txt
-├── docs/
-│   └── mcp_config.example.json # Mẫu cấu hình MCP Server
-├── .gitignore
-└── README.md
+Assets/_Project/
+├── Data/                   # ScriptableObjects (Heroes, Skills, Classes, Enemies, Stages)
+├── Resources/Dialogues/    # Ch1_Scene1.json, Ch1_MidBattle.json, Ch1_PostBattle.json, Ch2_MidBattle_LuBo50HP.json
+├── Scenes/                 # 02_Battle.unity (sinh qua Setup Tool)
+└── Scripts/
+    ├── Core/               # GameEnums, ElementChart, GameEvents, SaveSystem, ProceduralArt
+    ├── Data/               # HeroDataSO, SkillDataSO, ClassBranchSO, EnemyDataSO, StageConfigSO
+    ├── Match3/             # TileData, MatchResult, BoardModel (Pure C#), TileView, BoardView
+    ├── Combat/             # HeroRuntimeUnit, EnemyRuntimeUnit, SkillExecutor, BattleManager, BattleSceneBuilder
+    ├── Dialogue/           # DialogueModels, DialogueManager
+    ├── Progression/        # PlayerSaveData, ProgressionManager
+    └── Editor/             # LoanTheKyNgocSetupTool
 ```
-
-## 2. Mở dự án trên Unity Hub
-
-1. Clone repo về máy cá nhân:
-   ```bash
-   git clone https://github.com/vquang1985/1stunity.git
-   ```
-2. Mở **Unity Hub** → chọn **Add** → **Add project from disk**.
-3. Trỏ tới thư mục `1stunity` vừa clone.
-4. Nếu máy bạn cài phiên bản Unity 6 khác `6000.0.0f1` (ví dụ `6000.0.x LTS` hoặc `6000.x`), chọn phiên bản đó khi Unity Hub hỏi.
-5. Unity sẽ tự động tải package và tạo thư mục `Library/`, `UserSettings/`, cùng file `.meta` (đã có `.gitignore` bỏ qua các file cache).
-
-## 3. Kết nối Unity với Google Antigravity
-
-### Cách A: Cài Unity Plugin chính thức cho Antigravity (Khuyến nghị)
-
-1. **Qua giao diện Antigravity App**:
-   - Mở Antigravity → **Customizations** (hoặc **Plugins**) → tìm **Unity** → chọn **Add**.
-2. **Hoặc qua Antigravity CLI**:
-   ```bash
-   agy plugin install https://github.com/Unity-Technologies/unity-agent-plugin
-   ```
-3. Kiểm tra plugin đã bật:
-   ```bash
-   agy plugin list
-   ```
-   Kết quả hiển thị `unity (enabled, ...)` là thành công.
-
-### Cách B: Kết nối hai chiều qua Unity MCP Server (Điều khiển Scene trực tiếp)
-
-Để Antigravity Agent có thể xem Console, tạo/chỉnh GameObject và thao tác trực tiếp trong Unity Editor:
-
-1. **Trên Unity Editor**:
-   - Cài package **AI Assistant** chính thức của Unity (hoặc MCP server như `CoplayDev/unity-mcp`).
-   - Mở **Edit → Project Settings → AI → Unity MCP Server**.
-   - Chấp nhận điều khoản và đảm bảo trạng thái **Unity Bridge** là **Running**.
-   - Sao chép đoạn cấu hình trong mục **Integrations → Example Configuration**.
-2. **Trên Google Antigravity**:
-   - Mở **MCP Servers → Manage MCP Servers → View raw config** (mở file `mcp_config.json`).
-   - Dán cấu hình từ Unity vào (tham khảo mẫu tại [`docs/mcp_config.example.json`](docs/mcp_config.example.json)) rồi lưu lại.
-   - Bấm **Refresh** trong danh sách MCP Servers để kết nối.
-3. **Thử nghiệm kết nối**:
-   - Mở khung chat Agent trong Antigravity và hỏi: *"Trong scene Unity hiện tại đang có những GameObject nào?"*
-   - Khi kết nối thành công, bạn sẽ thấy `antigravity-client` trong mục **Connected Clients** của Unity MCP Server.
-
-### (Tùy chọn) Đặt Antigravity làm trình soạn thảo C# mặc định trong Unity
-
-- Vào **Edit → Preferences → External Tools**.
-- Ở mục **External Script Editor**, chọn **Antigravity**.
-- Bấm **Regenerate project files**.
-
-## 4. Lưu ý khi commit bằng Git
-
-- Sau khi mở project lần đầu trên Unity, Unity sẽ sinh ra các file `ProjectSettings/*.asset` và `Assets/**/*.meta`. Hãy commit chúng cùng với các thay đổi code/scene để không bị mất tham chiếu prefab và script.
-- Không commit thư mục `Library/`, `Temp/`, `Logs/`, `Build/`, `UserSettings/` (đã được chặn sẵn trong `.gitignore`).
