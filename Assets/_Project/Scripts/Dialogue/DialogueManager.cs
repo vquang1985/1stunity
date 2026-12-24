@@ -45,6 +45,11 @@ namespace LoanTheKyNgoc.Dialogue
             Button nextBtn,
             Transform choicesRoot)
         {
+            if (continueButton != null)
+            {
+                continueButton.onClick.RemoveListener(OnContinueClicked);
+            }
+
             overlayRoot = root;
             backgroundImage = bg;
             leftPortrait = left;
@@ -54,16 +59,27 @@ namespace LoanTheKyNgoc.Dialogue
             bodyText = body;
             continueButton = nextBtn;
             choiceContainer = choicesRoot;
+
+            if (continueButton != null)
+            {
+                continueButton.onClick.AddListener(OnContinueClicked);
+            }
+
+            if (overlayRoot != null && !IsPlaying)
+            {
+                overlayRoot.SetActive(false);
+            }
         }
 
         private void Awake()
         {
             if (continueButton != null)
             {
+                continueButton.onClick.RemoveListener(OnContinueClicked);
                 continueButton.onClick.AddListener(OnContinueClicked);
             }
 
-            if (overlayRoot != null)
+            if (overlayRoot != null && !IsPlaying)
             {
                 overlayRoot.SetActive(false);
             }
