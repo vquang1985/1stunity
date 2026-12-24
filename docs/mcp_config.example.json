@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "unity-mcp": {
+      "command": "<DUONG_DAN_TOI_SERVER_UNITY_MCP>",
+      "args": []
+    }
+  }
+}
