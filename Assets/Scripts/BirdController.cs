@@ -161,20 +161,16 @@ namespace FirstUnity.FlappyBird
 
         private Vector2 GetVelocity()
         {
-#if UNITY_6000_0_OR_NEWER
-            return _rb.linearVelocity;
-#else
+#pragma warning disable CS0618
             return _rb.velocity;
-#endif
+#pragma warning restore CS0618
         }
 
         private void SetVelocity(Vector2 velocity)
         {
-#if UNITY_6000_0_OR_NEWER
-            _rb.linearVelocity = velocity;
-#else
+#pragma warning disable CS0618
             _rb.velocity = velocity;
-#endif
+#pragma warning restore CS0618
         }
     }
 }
