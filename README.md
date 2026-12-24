@@ -2,6 +2,16 @@
 
 Đây là bộ khung dự án **Unity 6 (6000.x LTS)** trống, đã được cấu hình sẵn `.gitignore`, `Packages/manifest.json`, `ProjectSettings/ProjectVersion.txt` và cấu trúc thư mục `Assets/` để bạn mở nhanh bằng Unity Hub và kết nối trực tiếp với **Google Antigravity**.
 
+## 0. Chơi thử ngay bản test Flappy Bird
+
+Dự án đã có sẵn bản mẫu **Flappy Bird** hoàn chỉnh (tự sinh sprite 2D, vật lý, cột ống, tính điểm, lưu kỷ lục, hỗ trợ cả Legacy Input lẫn New Input System):
+
+1. Chạy `git pull` trong thư mục `1stunity` trên máy bạn.
+2. Mở dự án bằng **Unity 6**, chờ Unity biên dịch xong script.
+3. **Cách nhanh nhất:** Bấm thẳng nút **Play** (`▶`) ở bất kỳ scene trống nào — `FlappyBootstrap` sẽ tự dựng toàn bộ game để bạn chơi ngay!
+4. **Hoặc lưu thành Scene để chỉnh sửa trong Hierarchy:** Trên thanh menu Unity, chọn **Tools → 1stunity → Setup Flappy Bird Scene** (sẽ tạo file `Assets/Scenes/FlappyBird.unity`), rồi bấm **Play**.
+5. **Điều khiển:** Nhấn `Space` / `W` / `Mũi tên lên` hoặc `Click chuột trái` để vỗ cánh bay; nhấn `Space` / `R` / `Click` để chơi lại khi Game Over.
+
 ## 1. Cấu trúc thư mục
 
 ```text
@@ -9,10 +19,11 @@
 ├── Assets/
 │   ├── Art/          # Hình ảnh, sprite, texture, model
 │   ├── Audio/        # Nhạc nền, hiệu ứng âm thanh
+│   ├── Editor/       # Công cụ menu Unity Editor (Setup Flappy Bird Scene)
 │   ├── Materials/    # Material, shader
 │   ├── Prefabs/      # Prefab dùng lại
 │   ├── Scenes/       # Các scene của game
-│   └── Scripts/      # Code C#
+│   └── Scripts/      # Code C# Flappy Bird
 ├── Packages/
 │   └── manifest.json # Danh sách package Unity 6 tối giản
 ├── ProjectSettings/
