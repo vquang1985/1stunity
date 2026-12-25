@@ -73,16 +73,69 @@ namespace LoanTheKyNgoc.Dialogue
 
         private void Awake()
         {
+            WireContinueButton();
+            if (overlayRoot != null && !IsPlaying)
+            {
+                overlayRoot.SetActive(false);
+            }
+        }
+
+        private void Start()
+        {
+            WireContinueButton();
+        }
+
+        private void WireContinueButton()
+        {
             if (continueButton != null)
             {
                 continueButton.onClick.RemoveListener(OnContinueClicked);
                 continueButton.onClick.AddListener(OnContinueClicked);
             }
+        }
 
-            if (overlayRoot != null && !IsPlaying)
+        private void Update()
+        {
+            if (!IsPlaying) return;
+
+            if (_waitingForChoice)
             {
-                overlayRoot.SetActive(false);
+                if (_currentScene != null && _lineIndex >= 0 && _lineIndex < _currentScene.lines.Count)
+                {
+                    var choices = _currentScene.lines[_lineIndex].choices;
+                    if (choices != null)
+                    {
+                        if (choices.Count >= 1 && IsKeyPressed(KeyCode.Alpha1)) SelectChoice(choices[0]);
+                        else if (choices.Count >= 2 && IsKeyPressed(KeyCode.Alpha2)) SelectChoice(choices[1]);
+                    }
+                }
+
+                return;
             }
+
+            if (IsKeyPressed(KeyCode.Space) || IsKeyPressed(KeyCode.Return) || IsKeyPressed(KeyCode.KeypadEnter))
+            {
+                OnContinueClicked();
+            }
+        }
+
+        private static bool IsKeyPressed(KeyCode key)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null) return false;
+            switch (key)
+            {
+                case KeyCode.Space: return kb.spaceKey.wasPressedThisFrame;
+                case KeyCode.Return: return kb.enterKey.wasPressedThisFrame;
+                case KeyCode.KeypadEnter: return kb.numpadEnterKey.wasPressedThisFrame;
+                case KeyCode.Alpha1: return kb.digit1Key.wasPressedThisFrame;
+                case KeyCode.Alpha2: return kb.digit2Key.wasPressedThisFrame;
+                default: return false;
+            }
+#else
+            return Input.GetKeyDown(key);
+#endif
         }
 
         public bool PlayScene(string sceneId, Action onComplete = null)

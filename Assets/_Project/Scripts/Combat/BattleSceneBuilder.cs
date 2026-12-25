@@ -310,17 +310,22 @@ namespace LoanTheKyNgoc.Combat
             }
 
 #if UNITY_6000_0_OR_NEWER
-            if (Object.FindFirstObjectByType<EventSystem>() == null)
+            EventSystem es = Object.FindFirstObjectByType<EventSystem>();
 #else
-            if (Object.FindObjectOfType<EventSystem>() == null)
+            EventSystem es = Object.FindObjectOfType<EventSystem>();
 #endif
+            if (es == null)
             {
                 var esObj = new GameObject("EventSystem");
-                esObj.AddComponent<EventSystem>();
+                es = esObj.AddComponent<EventSystem>();
+            }
+
+            if (es.GetComponent<BaseInputModule>() == null)
+            {
 #if ENABLE_INPUT_SYSTEM
-                esObj.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+                es.gameObject.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
 #else
-                esObj.AddComponent<StandaloneInputModule>();
+                es.gameObject.AddComponent<StandaloneInputModule>();
 #endif
             }
         }
