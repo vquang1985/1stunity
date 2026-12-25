@@ -20,6 +20,8 @@ export const BattleScreen: React.FC = () => {
     comboCount,
     combatLogs,
     floatingDamages,
+    boardEffects,
+    invalidSwapCoords,
     highlightedSkillHeroId,
     highlightedCoords,
     battleOutcome,
@@ -112,6 +114,8 @@ export const BattleScreen: React.FC = () => {
         disabled={isBusy || boardPaused || battleOutcome !== 'none'}
         comboCount={comboCount}
         highlightedCoords={highlightedCoords}
+        boardEffects={boardEffects}
+        invalidSwapCoords={invalidSwapCoords}
         onSwap={(a, b) => {
           void attemptSwap(a, b);
         }}

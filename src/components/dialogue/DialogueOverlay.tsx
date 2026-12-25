@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
-import { HeroAvatar, resolvePortraitVisual } from '../common/HeroAvatar';
+import { HeroAvatar, resolvePortraitHeroId } from '../common/HeroAvatar';
 
 export const DialogueOverlay: React.FC = () => {
   const { activeDialogue, dialogueLineIndex, advanceDialogue, selectDialogueChoice } = useGameStore();
@@ -31,7 +31,7 @@ export const DialogueOverlay: React.FC = () => {
 
   const hasChoices = Boolean(currentLine.choices && currentLine.choices.length > 0);
   const vfx = currentLine.vfx ?? '';
-  const { visual: portraitVisual, rarity: portraitRarity } = resolvePortraitVisual(currentLine.portraitId);
+  const { heroId: portraitHeroId, rarity: portraitRarity } = resolvePortraitHeroId(currentLine.portraitId);
 
   const handleBoxClick = () => {
     if (isTyping) {
@@ -78,7 +78,7 @@ export const DialogueOverlay: React.FC = () => {
               >
                 {isActive ? (
                   <>
-                    <HeroAvatar visual={portraitVisual} rarity={portraitRarity} size="xl" className="shadow-2xl" />
+                    <HeroAvatar heroId={portraitHeroId} rarity={portraitRarity} size="xl" className="shadow-2xl" />
                     <span className="mt-1.5 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-200 truncate max-w-full">
                       {currentLine.speaker}
                     </span>

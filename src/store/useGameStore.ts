@@ -62,6 +62,15 @@ function persistSave(save: SaveStateData): void {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export interface BoardBurstEffect {
+  id: string;
+  tier: 3 | 4 | 5;
+  cells: Coord[];
+  element: import('../core/types').ElementType;
+  isSpecialCombo: boolean;
+  comboStep: number;
+}
+
 export interface GameStoreState {
   screen: 'lobby' | 'battle';
   save: SaveStateData;
@@ -81,6 +90,8 @@ export interface GameStoreState {
   comboCount: number;
   combatLogs: string[];
   floatingDamages: FloatingDamage[];
+  boardEffects: BoardBurstEffect[];
+  invalidSwapCoords: Coord[];
   highlightedSkillHeroId: string | null;
   highlightedCoords: Coord[];
   battleOutcome: 'none' | 'victory' | 'defeat';
@@ -163,6 +174,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   comboCount: 0,
   combatLogs: [],
   floatingDamages: [],
+  boardEffects: [],
+  invalidSwapCoords: [],
   highlightedSkillHeroId: null,
   highlightedCoords: [],
   battleOutcome: 'none',
@@ -402,11 +415,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     const result = swapAndResolve(state.board, a, b);
     if (!result.valid) {
+      soundSynth.playInvalidSwap();
+      set({ invalidSwapCoords: [a, b] });
+      await sleep(260);
+      set({ invalidSwapCoords: [] });
       return;
     }
 
     soundSynth.playSwap();
-    set({ isBusy: true, highlightedCoords: [], comboCount: 0 });
+    set({ isBusy: true, highlightedCoords: [], comboCount: 0, boardEffects: [], activeVfx: '' });
 
     let curHeroes = state.heroes;
     let curEnemies = state.enemies;
@@ -418,7 +435,28 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     for (const step of result.steps) {
       maxCombo = Math.max(maxCombo, step.comboStep);
-      soundSynth.playMatch(step.comboStep);
+      const tier: 3 | 4 | 5 =
+        result.wasSpecialCombo || step.largestGroupSize >= 5 || step.clearedCells.length >= 6
+          ? 5
+          : step.largestGroupSize === 4 || step.clearedCells.length >= 4
+          ? 4
+          : 3;
+
+      soundSynth.playMatchTier(step.comboStep, tier);
+
+      const primaryElement =
+        (Object.entries(step.clearedByElement).sort((x, y) => (y[1] ?? 0) - (x[1] ?? 0))[0]?.[0] as
+          | import('../core/types').ElementType
+          | undefined) ?? 'Fire';
+
+      const burst: BoardBurstEffect = {
+        id: `burst_${Date.now()}_${step.comboStep}_${Math.random()}`,
+        tier,
+        cells: step.clearedCells,
+        element: primaryElement,
+        isSpecialCombo: result.wasSpecialCombo && step.comboStep === 1,
+        comboStep: step.comboStep,
+      };
 
       const combat = resolveMatchCombat(
         step,
@@ -456,12 +494,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         teamShield: curShield,
         comboCount: step.comboStep,
         floatingDamages: combat.floatingDamages,
+        boardEffects: [burst],
+        activeVfx: tier === 5 ? 'ScreenShake' : '',
         combatLogs: [...prev.combatLogs, ...combat.logs].slice(-5),
         ch1MidDialogueTriggered: triggeredCh1Mid,
       }));
 
-      await sleep(260);
+      await sleep(tier === 5 ? 460 : tier === 4 ? 360 : 270);
     }
+
+    set({ boardEffects: [], activeVfx: '' });
 
     if (result.shuffledAfter) {
       set((prev) => ({

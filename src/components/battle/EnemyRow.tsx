@@ -2,7 +2,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ELEMENT_META } from '../../core/elementChart';
 import type { EnemyRuntimeState, FloatingDamage } from '../../core/types';
-import { HeroAvatar, resolveEnemyVisual } from '../common/HeroAvatar';
+import { HeroAvatar, resolveEnemyHeroId } from '../common/HeroAvatar';
 
 interface EnemyRowProps {
   enemies: EnemyRuntimeState[];
@@ -30,7 +30,7 @@ export const EnemyRow: React.FC<EnemyRowProps> = ({ enemies, floatingDamages }) 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <HeroAvatar
-                  visual={resolveEnemyVisual(enemy.config.id)}
+                  heroId={resolveEnemyHeroId(enemy.config.id)}
                   rarity={enemy.config.isBoss ? 5 : 4}
                   element={enemy.config.element}
                   size="sm"

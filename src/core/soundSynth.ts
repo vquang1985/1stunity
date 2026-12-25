@@ -37,12 +37,42 @@ class SoundSynth {
 
   playSwap() {
     this.tone(360, 0.07, 'triangle', 0.06);
+    this.tone(480, 0.06, 'sine', 0.04, 0.03);
+  }
+
+  playInvalidSwap() {
+    this.tone(180, 0.08, 'square', 0.05);
+    this.tone(140, 0.1, 'square', 0.05, 0.07);
   }
 
   playMatch(comboStep: number) {
-    const base = 440 + Math.min(comboStep, 6) * 85;
-    this.tone(base, 0.14, 'sine', 0.09);
-    this.tone(base * 1.25, 0.16, 'triangle', 0.07, 0.05);
+    this.playMatchTier(comboStep, 3);
+  }
+
+  playMatchTier(comboStep: number, tier: 3 | 4 | 5) {
+    const base = 440 + Math.min(comboStep, 6) * 80;
+    if (tier === 3) {
+      this.tone(base, 0.13, 'sine', 0.08);
+      this.tone(base * 1.25, 0.15, 'triangle', 0.06, 0.04);
+      return;
+    }
+
+    if (tier === 4) {
+      // Hoành tráng hơn: laser sweep + sáng chói
+      this.tone(base, 0.16, 'sawtooth', 0.08);
+      this.tone(base * 1.25, 0.18, 'triangle', 0.09, 0.04);
+      this.tone(base * 1.5, 0.22, 'sine', 0.1, 0.09);
+      this.tone(130, 0.2, 'triangle', 0.09, 0.02);
+      return;
+    }
+
+    // Tier 5+: Đại bạo nổ — bass mạnh + hợp âm uy lực
+    this.tone(90, 0.35, 'sawtooth', 0.12, 0);
+    this.tone(140, 0.28, 'square', 0.09, 0.03);
+    this.tone(base, 0.2, 'sawtooth', 0.09, 0.04);
+    this.tone(base * 1.25, 0.22, 'triangle', 0.1, 0.08);
+    this.tone(base * 1.5, 0.28, 'sine', 0.11, 0.12);
+    this.tone(base * 2, 0.32, 'triangle', 0.1, 0.17);
   }
 
   playSkill() {

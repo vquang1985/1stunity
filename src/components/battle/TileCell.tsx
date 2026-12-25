@@ -7,6 +7,7 @@ interface TileCellProps {
   tile: TileData;
   isSelected: boolean;
   isHighlighted: boolean;
+  isInvalidSwap: boolean;
   disabled: boolean;
   onSelect: (coord: Coord) => void;
   onSwipe: (from: Coord, to: Coord) => void;
@@ -16,6 +17,7 @@ export const TileCell: React.FC<TileCellProps> = ({
   tile,
   isSelected,
   isHighlighted,
+  isInvalidSwap,
   disabled,
   onSelect,
   onSwipe,
@@ -69,8 +71,10 @@ export const TileCell: React.FC<TileCellProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       className={`relative aspect-square select-none touch-none rounded-lg bg-slate-900/90 p-0.5 border transition-colors ${
-        isSelected
-          ? 'border-amber-300 ring-2 ring-amber-400/80 z-10'
+        isInvalidSwap
+          ? 'border-red-400 ring-2 ring-red-500/80 z-20'
+          : isSelected
+          ? 'border-amber-300 ring-2 ring-amber-400/90 shadow-lg shadow-amber-400/40 z-10'
           : isHighlighted
           ? 'border-emerald-300 ring-2 ring-emerald-400 animate-pulse z-10'
           : 'border-slate-700/70'
@@ -79,14 +83,22 @@ export const TileCell: React.FC<TileCellProps> = ({
       {tile.gem !== 'None' && (
         <motion.div
           layoutId={tile.id}
-          transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+          animate={
+            isInvalidSwap
+              ? { x: [0, -5, 5, -4, 4, 0], scale: 1 }
+              : isSelected
+              ? { scale: 1.14, rotate: [0, -4, 4, 0] }
+              : { scale: 1, x: 0, rotate: 0 }
+          }
+          whileTap={disabled ? undefined : { scale: 0.92 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 28 }}
           className={`w-full h-full flex items-center justify-center border shadow-inner ${
             tile.special === 'Rainbow'
-              ? 'rounded-xl bg-gradient-to-br from-amber-300 via-fuchsia-400 to-cyan-400 border-white'
+              ? 'rounded-xl bg-gradient-to-br from-amber-300 via-fuchsia-400 to-cyan-400 border-white shadow-lg shadow-fuchsia-400/60'
               : fogged
               ? 'rounded-full bg-gradient-to-br from-slate-500 to-slate-700 border-slate-400'
               : `rounded-full bg-gradient-to-br ${meta.bg} ${meta.border} ${meta.glow}`
-          } ${isSelected ? 'scale-110' : ''}`}
+          }`}
         >
           <span className="text-sm font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] leading-none">
             {fogged ? '?' : specialBadge || meta.symbol}
