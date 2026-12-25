@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Gift, Settings, Sparkles, Users, Volume2, VolumeX } from 'lucide-react';
+import { HEROES, HERO_MAP } from '../../data/heroes';
 import { useGameStore } from '../../store/useGameStore';
+import { HeroAvatar } from '../common/HeroAvatar';
 import { CampaignMap } from './CampaignMap';
 import { GachaModal } from './GachaModal';
 import { HeroRosterModal } from './HeroRosterModal';
@@ -57,6 +59,49 @@ export const LobbyScreen: React.FC = () => {
         </div>
       </div>
 
+      {/* Active Squad Avatar Strip */}
+      <div className="rounded-xl border border-amber-500/30 bg-slate-950/80 p-2.5">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[11px] font-black text-amber-300">🛡️ Đội Hình Xuất Chiến ({save.teamIds.length}/5)</span>
+          <button
+            type="button"
+            onClick={() => setModal('roster')}
+            className="text-[10px] font-bold text-sky-300 hover:text-sky-200"
+          >
+            Đổi đội hình →
+          </button>
+        </div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {Array.from({ length: 5 }, (_, idx) => {
+            const id = save.teamIds[idx];
+            const hero = id ? HERO_MAP[id] : undefined;
+            const inst = id ? save.heroes[id] : undefined;
+            return hero && inst ? (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setModal('roster')}
+                className="flex flex-col items-center"
+              >
+                <HeroAvatar hero={hero} rarity={inst.stars} size="sm" showBadges className="w-full aspect-square h-auto" />
+                <span className="mt-0.5 text-[9px] font-bold text-amber-100 truncate w-full text-center">
+                  {hero.name}
+                </span>
+              </button>
+            ) : (
+              <button
+                key={`empty-${idx}`}
+                type="button"
+                onClick={() => setModal('roster')}
+                className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-900/50 aspect-square text-[10px] text-slate-500 font-bold"
+              >
+                + Trống
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Quick Navigation */}
       <div className="grid grid-cols-2 gap-2">
         <button
@@ -65,7 +110,7 @@ export const LobbyScreen: React.FC = () => {
           onClick={() => setModal('roster')}
           className="rounded-xl border border-amber-400/50 bg-gradient-to-r from-slate-900 to-indigo-950 hover:border-amber-300 py-2.5 px-3 text-xs font-black text-amber-100 flex items-center justify-center gap-1.5 shadow"
         >
-          <Users className="w-4 h-4 text-amber-300" /> Danh Tướng ({Object.keys(save.heroes).length})
+          <Users className="w-4 h-4 text-amber-300" /> Danh Tướng ({Object.keys(save.heroes).length}/{HEROES.length})
         </button>
         <button
           type="button"

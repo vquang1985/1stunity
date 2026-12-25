@@ -1,7 +1,9 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, X } from 'lucide-react';
+import { FACTION_META, HEROES, HERO_MAP } from '../../data/heroes';
 import { useGameStore } from '../../store/useGameStore';
+import { HeroAvatar } from '../common/HeroAvatar';
 
 interface GachaModalProps {
   onClose: () => void;
@@ -12,9 +14,9 @@ export const GachaModal: React.FC<GachaModalProps> = ({ onClose }) => {
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-2">
-      <div className="flex flex-col w-full max-w-[464px] max-h-[90vh] rounded-2xl border border-amber-500/45 bg-slate-950 p-4 shadow-2xl overflow-y-auto">
+      <div className="flex flex-col w-full max-w-[464px] max-h-[92vh] rounded-2xl border border-amber-500/45 bg-slate-950 p-4 shadow-2xl overflow-y-auto">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
-          <h2 className="text-base font-black text-amber-300">🎴 Điểm Tướng Đài</h2>
+          <h2 className="text-base font-black text-amber-300">🎴 Điểm Tướng Đài ({HEROES.length} Tướng)</h2>
           <button
             type="button"
             onClick={onClose}
@@ -29,7 +31,7 @@ export const GachaModal: React.FC<GachaModalProps> = ({ onClose }) => {
             Chiêu Hiền Lệnh hiện có: <span className="text-lg font-black text-amber-300">{save.resources.recruitScrolls}</span>
           </div>
           <p className="text-[11px] text-slate-300 mt-1">
-            Tỉ lệ 5★: 15% · 4★: 30% · 3★: 55% (Tướng trùng tự đổi thành +20 Mảnh Tướng)
+            Triệu hồi từ đủ 40 danh tướng 5 phe (Thục · Ngụy · Ngô · Đổng Trác · Khăn Vàng)
           </p>
         </div>
 
@@ -56,28 +58,37 @@ export const GachaModal: React.FC<GachaModalProps> = ({ onClose }) => {
           <div className="mt-4">
             <div className="text-xs font-bold text-amber-300 mb-2">Kết quả chiêu mộ:</div>
             <div className="grid grid-cols-2 gap-2">
-              {lastGachaPulls.map((item, idx) => (
-                <motion.div
-                  key={`${item.heroId}-${idx}`}
-                  initial={{ rotateY: 90, opacity: 0 }}
-                  animate={{ rotateY: 0, opacity: 1 }}
-                  transition={{ delay: idx * 0.04, duration: 0.25 }}
-                  className={`rounded-xl border p-2 text-xs ${
-                    item.rarity >= 5
-                      ? 'border-amber-300 bg-amber-950/60'
-                      : item.rarity === 4
-                      ? 'border-purple-400 bg-purple-950/50'
-                      : 'border-slate-700 bg-slate-900'
-                  }`}
-                >
-                  <div className="font-black text-white">
-                    {item.heroName} <span className="text-amber-300">{item.rarity}★</span>
-                  </div>
-                  <div className="text-[10px] text-slate-300 mt-0.5">
-                    {item.isDuplicate ? `Trùng → +${item.shardsGained} Mảnh` : '🎉 Tướng mới!'}
-                  </div>
-                </motion.div>
-              ))}
+              {lastGachaPulls.map((item, idx) => {
+                const hero = HERO_MAP[item.heroId];
+                return (
+                  <motion.div
+                    key={`${item.heroId}-${idx}`}
+                    initial={{ rotateY: 90, opacity: 0 }}
+                    animate={{ rotateY: 0, opacity: 1 }}
+                    transition={{ delay: idx * 0.04, duration: 0.25 }}
+                    className={`flex items-center gap-2 rounded-xl border p-1.5 text-xs ${
+                      item.rarity >= 5
+                        ? 'border-amber-300 bg-amber-950/60'
+                        : item.rarity === 4
+                        ? 'border-purple-400 bg-purple-950/50'
+                        : 'border-slate-700 bg-slate-900'
+                    }`}
+                  >
+                    {hero && <HeroAvatar hero={hero} rarity={item.rarity} size="sm" />}
+                    <div className="min-w-0">
+                      <div className="font-black text-white truncate">
+                        {item.heroName} <span className="text-amber-300">{item.rarity}★</span>
+                      </div>
+                      {hero && (
+                        <div className="text-[9px] text-amber-200/80">{FACTION_META[hero.faction].label}</div>
+                      )}
+                      <div className="text-[10px] text-slate-300 mt-0.5 truncate">
+                        {item.isDuplicate ? `Trùng → +${item.shardsGained} Mảnh` : '🎉 Tướng mới!'}
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         )}

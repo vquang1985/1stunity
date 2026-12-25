@@ -8,7 +8,7 @@ import {
 } from '../core/combatEngine';
 import { getElementMultiplier, getWeatherMultiplier } from '../core/elementChart';
 import { DIALOGUES } from '../data/dialogues';
-import { HEROES, HERO_MAP } from '../data/heroes';
+import { HEROES, HERO_MAP, getHeroesByFaction } from '../data/heroes';
 import { STAGES } from '../data/stages';
 
 describe('elementChart & data integrity', () => {
@@ -23,8 +23,19 @@ describe('elementChart & data integrity', () => {
     expect(getWeatherMultiplier('Water', 'SoutheastWind')).toBe(1.0);
   });
 
-  it('has all 5 heroes, 5 stages, and 15 dialogue JSON scenes wired', () => {
-    expect(HEROES).toHaveLength(5);
+  it('has 40 heroes across 5 factions (10 Thuc, 10 Nguy, 10 Ngo, 5 DongTrac, 5 KhanVang), 5 stages, and 15 dialogues', () => {
+    expect(HEROES).toHaveLength(40);
+    expect(getHeroesByFaction('Thuc')).toHaveLength(10);
+    expect(getHeroesByFaction('Nguy')).toHaveLength(10);
+    expect(getHeroesByFaction('Ngo')).toHaveLength(10);
+    expect(getHeroesByFaction('DongTrac')).toHaveLength(5);
+    expect(getHeroesByFaction('KhanVang')).toHaveLength(5);
+    expect(new Set(HEROES.map((h) => h.id)).size).toBe(40);
+    for (const h of HEROES) {
+      expect(h.avatar.headgear).toBeTruthy();
+      expect(h.avatar.weapon).toBeTruthy();
+    }
+
     expect(STAGES).toHaveLength(5);
     expect(Object.keys(DIALOGUES)).toHaveLength(15);
     for (const s of STAGES) {

@@ -2,18 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
-
-function getPortraitStyle(portraitId: string): { bg: string; badge: string } {
-  if (portraitId.includes('TrieuVan')) return { bg: 'from-sky-500 to-blue-900', badge: '趙' };
-  if (portraitId.includes('LuBo')) return { bg: 'from-purple-600 to-slate-950', badge: '呂' };
-  if (portraitId.includes('DieuThuyen')) return { bg: 'from-amber-400 to-rose-700', badge: '貂' };
-  if (portraitId.includes('GiaCat')) return { bg: 'from-emerald-500 to-teal-900', badge: '亮' };
-  if (portraitId.includes('ChuDu')) return { bg: 'from-red-500 to-orange-900', badge: '瑜' };
-  if (portraitId.includes('DongTrac')) return { bg: 'from-stone-600 to-slate-900', badge: '卓' };
-  if (portraitId.includes('Shadow')) return { bg: 'from-fuchsia-900 to-black', badge: '影' };
-  if (portraitId.includes('KhanVang')) return { bg: 'from-yellow-600 to-red-900', badge: '黃' };
-  return { bg: 'from-indigo-500 to-slate-900', badge: '師' };
-}
+import { HeroAvatar, resolvePortraitVisual } from '../common/HeroAvatar';
 
 export const DialogueOverlay: React.FC = () => {
   const { activeDialogue, dialogueLineIndex, advanceDialogue, selectDialogueChoice } = useGameStore();
@@ -42,7 +31,7 @@ export const DialogueOverlay: React.FC = () => {
 
   const hasChoices = Boolean(currentLine.choices && currentLine.choices.length > 0);
   const vfx = currentLine.vfx ?? '';
-  const portrait = getPortraitStyle(currentLine.portraitId);
+  const { visual: portraitVisual, rarity: portraitRarity } = resolvePortraitVisual(currentLine.portraitId);
 
   const handleBoxClick = () => {
     if (isTyping) {
@@ -84,25 +73,21 @@ export const DialogueOverlay: React.FC = () => {
             return (
               <motion.div
                 key={pos}
-                animate={{ scale: isActive ? 1.06 : 0.88, opacity: isActive ? 1 : 0.25 }}
+                animate={{ scale: isActive ? 1.06 : 0.85, opacity: isActive ? 1 : 0.2 }}
                 className="flex flex-col items-center"
               >
-                <div
-                  className={`w-24 h-28 rounded-2xl border-2 flex flex-col items-center justify-center shadow-xl ${
-                    isActive
-                      ? `bg-gradient-to-b ${portrait.bg} border-amber-300`
-                      : 'bg-slate-900 border-slate-700'
-                  }`}
-                >
-                  <span className="text-3xl font-black text-white drop-shadow">
-                    {isActive ? portrait.badge : '•'}
-                  </span>
-                  {isActive && (
-                    <span className="mt-1 px-1.5 text-[10px] font-bold text-amber-100 truncate max-w-full">
+                {isActive ? (
+                  <>
+                    <HeroAvatar visual={portraitVisual} rarity={portraitRarity} size="xl" className="shadow-2xl" />
+                    <span className="mt-1.5 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-200 truncate max-w-full">
                       {currentLine.speaker}
                     </span>
-                  )}
-                </div>
+                  </>
+                ) : (
+                  <div className="w-24 h-24 rounded-2xl border border-slate-800 bg-slate-900/60 flex items-center justify-center text-slate-700 text-xl font-black">
+                    •
+                  </div>
+                )}
               </motion.div>
             );
           })}

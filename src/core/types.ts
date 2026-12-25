@@ -40,6 +40,37 @@ export interface ClassBranch {
   passiveKey: 'FollowUpCombo4' | 'ObstacleShield' | 'ExtraBomb' | 'ShareMana20';
 }
 
+export type FactionType = 'Thuc' | 'Nguy' | 'Ngo' | 'DongTrac' | 'KhanVang';
+
+export type HeadgearStyle =
+  | 'dragonHelm'
+  | 'strategistHat'
+  | 'phoenixCrown'
+  | 'emperorCrown'
+  | 'hairpin'
+  | 'yellowTurban'
+  | 'ironHelm'
+  | 'tyrantCrown'
+  | 'bandana';
+
+export type BeardStyle = 'none' | 'goatee' | 'longBeard' | 'wildBeard' | 'mustache';
+
+export type WeaponStyle = 'spear' | 'fan' | 'halberd' | 'guandao' | 'sword' | 'bow' | 'staff' | 'ribbon' | 'axe';
+
+export interface HeroAvatarVisual {
+  headgear: HeadgearStyle;
+  beard: BeardStyle;
+  weapon: WeaponStyle;
+  skinTone: string;
+  hairColor: string;
+  armorPrimary: string;
+  armorAccent: string;
+  bgFrom: string;
+  bgTo: string;
+  eyepatch?: boolean;
+  feminine?: boolean;
+}
+
 export interface HeroSkill {
   id: string;
   name: string;
@@ -51,6 +82,7 @@ export interface HeroData {
   id: string;
   name: string;
   title: string;
+  faction: FactionType;
   role: HeroRole;
   element: Exclude<ElementType, 'Heart' | 'None'>;
   baseRarity: 3 | 4 | 5;
@@ -65,6 +97,7 @@ export interface HeroData {
   classBranches: [ClassBranch, ClassBranch];
   portraitColor: string;
   monogram: string;
+  avatar: HeroAvatarVisual;
 }
 
 export interface HeroInstance {

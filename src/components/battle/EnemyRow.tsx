@@ -2,6 +2,7 @@ import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ELEMENT_META } from '../../core/elementChart';
 import type { EnemyRuntimeState, FloatingDamage } from '../../core/types';
+import { HeroAvatar, resolveEnemyVisual } from '../common/HeroAvatar';
 
 interface EnemyRowProps {
   enemies: EnemyRuntimeState[];
@@ -20,7 +21,7 @@ export const EnemyRow: React.FC<EnemyRowProps> = ({ enemies, floatingDamages }) 
         return (
           <div
             key={enemy.config.id}
-            className={`relative flex-1 max-w-[260px] rounded-xl border p-2.5 shadow-lg transition-opacity ${
+            className={`relative flex-1 max-w-[300px] rounded-xl border p-2 shadow-lg transition-opacity ${
               dead
                 ? 'opacity-40 bg-slate-900 border-slate-700'
                 : 'bg-gradient-to-b from-slate-900/95 to-slate-950/95 border-amber-500/40'
@@ -28,11 +29,13 @@ export const EnemyRow: React.FC<EnemyRowProps> = ({ enemies, floatingDamages }) 
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div
-                  className={`w-9 h-9 shrink-0 rounded-full bg-gradient-to-br ${meta.bg} border ${meta.border} flex items-center justify-center font-black text-white text-sm shadow`}
-                >
-                  {meta.symbol}
-                </div>
+                <HeroAvatar
+                  visual={resolveEnemyVisual(enemy.config.id)}
+                  rarity={enemy.config.isBoss ? 5 : 4}
+                  element={enemy.config.element}
+                  size="sm"
+                  showBadges
+                />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
                     {enemy.config.isBoss && (

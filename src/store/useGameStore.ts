@@ -112,6 +112,7 @@ export interface GameStoreState {
   doStarUp: (heroId: string) => void;
   doPromoteClass: (heroId: string, branchId: string) => void;
   doRecruit: (pullCount: 1 | 10) => void;
+  toggleTeamMember: (heroId: string) => void;
   doGrantTestResources: () => void;
   toggleSound: () => void;
   resetSaveData: () => void;
@@ -618,6 +619,39 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       save: res.next,
       lastGachaPulls: res.pulls,
       toastMessage: `🎴 Điểm Tướng Đài x${pullCount} hoàn tất!`,
+    });
+  },
+
+  toggleTeamMember: (heroId) => {
+    const cur = get().save;
+    if (!cur.heroes[heroId]) {
+      set({ toastMessage: 'Bạn chưa chiêu mộ danh tướng này!' });
+      return;
+    }
+
+    const inTeam = cur.teamIds.includes(heroId);
+    let nextTeam: string[];
+    if (inTeam) {
+      if (cur.teamIds.length <= 1) {
+        set({ toastMessage: 'Đội hình phải có ít nhất 1 danh tướng!' });
+        return;
+      }
+      nextTeam = cur.teamIds.filter((id) => id !== heroId);
+    } else {
+      if (cur.teamIds.length >= 5) {
+        set({ toastMessage: 'Đội hình đã đủ 5 tướng — hãy bỏ bớt 1 tướng trước!' });
+        return;
+      }
+      nextTeam = [...cur.teamIds, heroId];
+    }
+
+    const nextSave: SaveStateData = { ...cur, teamIds: nextTeam };
+    persistSave(nextSave);
+    set({
+      save: nextSave,
+      toastMessage: inTeam
+        ? `Đã rút ${HERO_MAP[heroId]?.name ?? heroId} khỏi đội hình.`
+        : `⚔️ Đã đưa ${HERO_MAP[heroId]?.name ?? heroId} vào đội hình xuất chiến!`,
     });
   },
 
