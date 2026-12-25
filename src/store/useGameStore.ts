@@ -7,10 +7,13 @@ import {
   swapTilesVisual,
 } from '../core/boardEngine';
 import {
+  clampUnitSpeed,
+  computeAtbSpeedFromSpd,
   computeHeroRuntime,
   executeEnemyTurn,
   executeHeroSkill,
   executeSingleEnemyStrike,
+  executeSingleHeroQuickStrike,
   resolveMatchCombat,
 } from '../core/combatEngine';
 import {
@@ -144,34 +147,32 @@ export interface GameStoreState {
 function buildStageBattleState(stage: StageConfig, save: SaveStateData) {
   const teamHeroIds = save.teamIds.length > 0 ? save.teamIds.slice(0, 3) : Object.keys(save.heroes).slice(0, 3);
   const heroes: HeroRuntimeState[] = teamHeroIds
-    .map((id) => {
+    .map((id, idx) => {
       const data = HERO_MAP[id];
       const inst = save.heroes[id];
       if (!data || !inst) return null;
-      return computeHeroRuntime(data, inst);
+      const rt = computeHeroRuntime(data, inst);
+      return { ...rt, atbProgress: idx * 10 };
     })
     .filter((x): x is HeroRuntimeState => x !== null);
 
   const teamMaxHp = Math.max(1000, heroes.reduce((sum, h) => sum + h.maxHp, 0));
-  const enemies: EnemyRuntimeState[] = stage.enemies.slice(0, 3).map((cfg, idx) => ({
-    config: cfg,
-    currentHp: cfg.maxHp,
-    turnsUntilAttack: cfg.attackInterval,
-    turnsElapsed: 0,
-    halfHpTriggered: false,
-    burnTurns: 0,
-    burnDamage: 0,
-    charmTurns: 0,
-    atbProgress: idx * 14,
-    atbSpeed:
-      stage.chapter >= 5
-        ? cfg.isBoss
-          ? 15.5
-          : 14.0
-        : cfg.attackInterval <= 2
-        ? 12.5
-        : 9.5,
-  }));
+  const enemies: EnemyRuntimeState[] = stage.enemies.slice(0, 3).map((cfg, idx) => {
+    const spd = clampUnitSpeed(cfg.spd);
+    return {
+      config: cfg,
+      currentHp: cfg.maxHp,
+      spd,
+      turnsUntilAttack: cfg.attackInterval,
+      turnsElapsed: 0,
+      halfHpTriggered: false,
+      burnTurns: 0,
+      burnDamage: 0,
+      charmTurns: 0,
+      atbProgress: idx * 12,
+      atbSpeed: computeAtbSpeedFromSpd(spd),
+    };
+  });
 
   const board = createInitialBoard(stage);
   return { heroes, enemies, teamMaxHp, board };
@@ -723,6 +724,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       return;
     }
 
+    let readyHeroId: string | null = null;
+    const nextHeroes = state.heroes.map((h) => {
+      if (h.currentHp <= 0) return h;
+      const nextAtb = Math.min(100, h.atbProgress + h.atbSpeed * deltaSec);
+      if (nextAtb >= 100 && !readyHeroId) {
+        readyHeroId = h.heroId;
+      }
+      return { ...h, atbProgress: nextAtb };
+    });
+
     let readyEnemyId: string | null = null;
     const nextEnemies = state.enemies.map((e) => {
       if (e.currentHp <= 0 || e.charmTurns > 0) return e;
@@ -733,14 +744,36 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       return { ...e, atbProgress: nextAtb };
     });
 
+    // Ưu tiên tướng phe ta tốc kích nếu đầy ATB trước hoặc cùng lúc
+    if (readyHeroId) {
+      const heroStrike = executeSingleHeroQuickStrike(
+        readyHeroId,
+        nextHeroes,
+        nextEnemies,
+        state.weather
+      );
+      soundSynth.playSwap();
+      set((prev) => ({
+        heroes: heroStrike.heroes,
+        enemies: heroStrike.enemies,
+        floatingDamages: heroStrike.floatingDamages,
+        combatLogs: [...prev.combatLogs, ...heroStrike.logs].slice(-5),
+      }));
+
+      if (heroStrike.enemies.every((e) => e.currentHp <= 0)) {
+        handleVictory(get, set);
+      }
+      return;
+    }
+
     if (!readyEnemyId) {
-      set({ enemies: nextEnemies });
+      set({ heroes: nextHeroes, enemies: nextEnemies });
       return;
     }
 
     const strike = executeSingleEnemyStrike(
       readyEnemyId,
-      state.heroes,
+      nextHeroes,
       nextEnemies,
       state.teamShield,
       'realtime'

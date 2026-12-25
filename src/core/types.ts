@@ -90,6 +90,7 @@ export interface HeroData {
   baseInt: number;
   baseDef: number;
   baseHp: number;
+  baseSpd: number; // 80..160 (max 2x slowest)
   baseMaxMana: number;
   activeSkill: HeroSkill;
   passiveName: string;
@@ -116,10 +117,13 @@ export interface HeroRuntimeState {
   atk: number;
   int: number;
   def: number;
+  spd: number; // 80..160 (clamped max 2x slowest)
   maxHp: number;
   currentHp: number;
   maxMana: number;
   currentMana: number;
+  atbProgress: number; // 0..100 real-time attack gauge
+  atbSpeed: number; // % per second proportional to spd
   activeBranch: ClassBranch | null;
 }
 
@@ -133,6 +137,7 @@ export interface EnemyConfig {
   maxHp: number;
   atk: number;
   def: number;
+  spd: number; // 80..160 (max 2x slowest)
   attackInterval: number;
   centerCol: number;
   colWidth: number;
@@ -141,10 +146,11 @@ export interface EnemyConfig {
 export interface EnemyRuntimeState {
   config: EnemyConfig;
   currentHp: number;
+  spd: number; // 80..160
   turnsUntilAttack: number;
   turnsElapsed: number;
   atbProgress: number; // 0..100 real-time attack gauge
-  atbSpeed: number; // % per second
+  atbSpeed: number; // % per second proportional to spd
   halfHpTriggered: boolean;
   burnTurns: number;
   burnDamage: number;

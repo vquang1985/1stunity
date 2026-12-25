@@ -97,8 +97,10 @@ export const EnemyRow: React.FC<EnemyRowProps> = ({ enemies, floatingDamages }) 
               </div>
             )}
 
-            <div className="mt-0.5 flex items-center justify-between text-[9px] text-slate-300 font-semibold">
-              <span className={meta.text}>{meta.label}</span>
+            <div className="mt-0.5 flex items-center justify-between text-[8px] text-slate-300 font-semibold">
+              <span className={meta.text}>
+                {meta.label} · <span className="text-amber-300">⚡{enemy.spd}</span>
+              </span>
               <span>
                 {enemy.currentHp}/{enemy.config.maxHp}
               </span>

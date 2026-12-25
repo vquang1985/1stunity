@@ -26,6 +26,7 @@ export const HeroSkillBar: React.FC<HeroSkillBarProps> = ({
         const hpPct = Math.max(0, Math.min(100, (hero.currentHp / hero.maxHp) * 100));
         const ready = !dead && hero.currentMana >= hero.maxMana;
         const manaPct = Math.min(100, (hero.currentMana / hero.maxMana) * 100);
+        const atbPct = Math.max(0, Math.min(100, Math.round(hero.atbProgress)));
         const isHighlighted = !dead && highlightedHeroId === hero.heroId;
         const heroFloats = floatingDamages.filter((f) => f.targetEnemyId === `HERO:${hero.heroId}`);
 
@@ -36,7 +37,7 @@ export const HeroSkillBar: React.FC<HeroSkillBarProps> = ({
             data-testid={`hero-skill-${hero.heroId}`}
             disabled={disabled || dead}
             onClick={() => onCastSkill(hero.heroId)}
-            title={`${hero.data.activeSkill.name}: ${hero.data.activeSkill.description}`}
+            title={`${hero.data.activeSkill.name}: ${hero.data.activeSkill.description} (Tốc độ: ${hero.spd})`}
             className={`relative flex flex-col rounded-xl border p-1.5 text-left transition-all ${
               dead
                 ? 'border-slate-800 bg-slate-950/80 opacity-45 grayscale'
@@ -54,8 +55,16 @@ export const HeroSkillBar: React.FC<HeroSkillBarProps> = ({
                 className="shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-extrabold text-white truncate leading-tight">
-                  {hero.data.name}
+                <div className="flex items-center justify-between gap-0.5">
+                  <span className="text-[10px] font-extrabold text-white truncate leading-tight">
+                    {hero.data.name}
+                  </span>
+                  <span
+                    data-testid={`hero-spd-${hero.heroId}`}
+                    className="text-[8px] font-black text-cyan-300 shrink-0"
+                  >
+                    ⚡{hero.spd}
+                  </span>
                 </div>
                 <div className="text-[9px] font-bold truncate mt-0.5">
                   {dead ? (
@@ -83,7 +92,7 @@ export const HeroSkillBar: React.FC<HeroSkillBarProps> = ({
                   style={{ width: `${hpPct}%` }}
                 />
               </div>
-              <div className="mt-0.5 flex items-center justify-between text-[9px] font-bold">
+              <div className="mt-0.5 flex items-center justify-between text-[8px] font-bold">
                 <span className="text-emerald-300">
                   HP {hero.currentHp}/{hero.maxHp}
                 </span>
@@ -102,6 +111,27 @@ export const HeroSkillBar: React.FC<HeroSkillBarProps> = ({
                 style={{ width: `${manaPct}%` }}
               />
             </div>
+
+            {/* Real-time Hero ATB Bar (driven by SPD 80..160) */}
+            {!dead && (
+              <div className="mt-1 flex items-center gap-1 w-full">
+                <span className="text-[8px] font-black text-cyan-300 shrink-0">⚡</span>
+                <div className="flex-1 h-1.5 rounded-full bg-slate-900 overflow-hidden border border-slate-700/80">
+                  <div
+                    data-testid={`hero-atb-${hero.heroId}`}
+                    className={`h-full transition-all duration-100 ${
+                      atbPct >= 80
+                        ? 'bg-gradient-to-r from-cyan-400 to-amber-300'
+                        : 'bg-gradient-to-r from-cyan-500 to-sky-300'
+                    }`}
+                    style={{ width: `${atbPct}%` }}
+                  />
+                </div>
+                <span className="text-[8px] font-bold text-cyan-200 w-6 text-right shrink-0">
+                  {atbPct}%
+                </span>
+              </div>
+            )}
 
             <AnimatePresence>
               {heroFloats.map((fd, idx) => (

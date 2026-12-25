@@ -171,7 +171,7 @@ export const HeroRosterModal: React.FC<HeroRosterModalProps> = ({ onClose }) => 
               </div>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-5 gap-1 text-center bg-black/40 rounded-lg p-1.5 text-[10px]">
+            <div className="mt-2.5 grid grid-cols-6 gap-1 text-center bg-black/40 rounded-lg p-1.5 text-[10px]">
               <div>
                 <div className="text-slate-300">ATK</div>
                 <div className="font-black text-white">{runtime.atk}</div>
@@ -189,7 +189,13 @@ export const HeroRosterModal: React.FC<HeroRosterModalProps> = ({ onClose }) => 
                 <div className="font-black text-white">{runtime.maxHp}</div>
               </div>
               <div>
-                <div className="text-amber-300">Nộ Tối Đa</div>
+                <div className="text-cyan-300">SPD</div>
+                <div data-testid="hero-spd-stat" className="font-black text-cyan-300">
+                  {runtime.spd}
+                </div>
+              </div>
+              <div>
+                <div className="text-amber-300">Nộ</div>
                 <div data-testid="hero-max-mana" className="font-black text-amber-300">
                   {runtime.maxMana}
                 </div>

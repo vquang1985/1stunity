@@ -102,7 +102,58 @@ interface HeroSeed {
   avatar: HeroAvatarVisual;
 }
 
+// Tốc độ cơ bản (SPD) chuẩn Tam Quốc: giới hạn nghiêm ngặt 80..160 (nhanh nhất = tối đa 2x chậm nhất)
+const HERO_BASE_SPEED: Record<string, number> = {
+  // Phe Thục (10)
+  trieu_van: 148,
+  ma_sieu: 146,
+  hoang_trung: 124,
+  quan_vu: 116,
+  gia_cat_luong: 112,
+  bang_thong: 110,
+  khuong_duy: 128,
+  luu_bi: 106,
+  nguy_dien: 104,
+  truong_phi: 86,
+  // Phe Ngụy (10)
+  truong_lieu: 150,
+  ha_hau_uyen: 138,
+  quach_gia: 122,
+  tao_thao: 120,
+  tu_ma_y: 114,
+  ha_hau_don: 112,
+  tu_hoang: 102,
+  tao_nhan: 88,
+  dien_vi: 84,
+  hua_chu: 80,
+  // Phe Ngô (10)
+  cam_ninh: 146,
+  ton_thuong_huong: 144,
+  chu_du: 130,
+  luc_ton: 126,
+  thai_su_tu: 124,
+  la_mong: 118,
+  chu_thai: 112,
+  ton_quyen: 108,
+  dai_kieu: 116,
+  hoang_cai: 88,
+  // Phe Đổng Trác (5)
+  lu_bo: 154,
+  dieu_thuyen: 142,
+  ly_nho: 108,
+  hoa_hung: 94,
+  dong_trac: 80,
+  // Phe Khăn Vàng (5)
+  truong_giac: 112,
+  truong_bao: 106,
+  truong_luong: 102,
+  quan_hoi: 92,
+  ba_tai: 98,
+};
+
 function buildHero(s: HeroSeed): HeroData {
+  const rawSpd = HERO_BASE_SPEED[s.id] ?? (s.role === 'Strategist' ? 112 : 108);
+  const baseSpd = Math.max(80, Math.min(160, rawSpd));
   return {
     id: s.id,
     name: s.name,
@@ -115,6 +166,7 @@ function buildHero(s: HeroSeed): HeroData {
     baseInt: s.stats[1],
     baseDef: s.stats[2],
     baseHp: s.stats[3],
+    baseSpd,
     baseMaxMana: s.stats[4],
     activeSkill: {
       id: `skill_${s.id}`,

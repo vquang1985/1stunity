@@ -26,6 +26,19 @@ function mkFloat(targetEnemyId: string | 'TEAM', text: string, color: string): F
   return { id: `dmg_${dmgSeq++}`, targetEnemyId, text, color };
 }
 
+export const MIN_UNIT_SPEED = 80;
+export const MAX_UNIT_SPEED = 160; // Giới hạn tối đa đúng bằng 2x tướng chậm nhất (160 = 2 * 80)
+export const BASE_ATB_RATE_PER_SEC = 8.0; // %/giây ở mức SPD = 80 -> SPD = 160 chạy 16.0%/giây (đúng 2x)
+
+export function clampUnitSpeed(rawSpd: number): number {
+  return Math.max(MIN_UNIT_SPEED, Math.min(MAX_UNIT_SPEED, Math.round(rawSpd)));
+}
+
+export function computeAtbSpeedFromSpd(spd: number): number {
+  const clamped = clampUnitSpeed(spd);
+  return Number(((clamped / MIN_UNIT_SPEED) * BASE_ATB_RATE_PER_SEC).toFixed(2));
+}
+
 export function computeHeroRuntime(data: HeroData, instance: HeroInstance): HeroRuntimeState {
   const levelFactor = 1 + (instance.level - 1) * 0.06;
   const starFactor = 1 + (instance.stars - 1) * 0.15;
@@ -43,6 +56,9 @@ export function computeHeroRuntime(data: HeroData, instance: HeroInstance): Hero
   // 4★ tự động giảm MaxMana đi 2 viên
   const manaDiscount = instance.stars >= 4 ? 2 : 0;
   const maxHp = Math.round(data.baseHp * levelFactor * starFactor * (1 + hpPct));
+  const starSpdBonus = Math.max(0, instance.stars - data.baseRarity) * 3;
+  const branchSpdBonus = activeBranch?.passiveKey === 'FollowUpCombo4' ? 8 : 0;
+  const spd = clampUnitSpeed(data.baseSpd + starSpdBonus + branchSpdBonus);
 
   return {
     heroId: data.id,
@@ -51,10 +67,13 @@ export function computeHeroRuntime(data: HeroData, instance: HeroInstance): Hero
     atk: Math.round(data.baseAtk * levelFactor * starFactor * (1 + atkPct)),
     int: Math.round(data.baseInt * levelFactor * starFactor * (1 + intPct)),
     def: Math.round(data.baseDef * levelFactor * starFactor * (1 + defPct)),
+    spd,
     maxHp,
     currentHp: maxHp,
     maxMana: Math.max(3, data.baseMaxMana - manaDiscount),
     currentMana: 0,
+    atbProgress: 0,
+    atbSpeed: computeAtbSpeedFromSpd(spd),
     activeBranch,
   };
 }
@@ -317,6 +336,61 @@ export function executeSingleEnemyStrike(
     logs,
     floatingDamages,
   };
+}
+
+export interface HeroQuickStrikeOutcome {
+  heroes: HeroRuntimeState[];
+  enemies: EnemyRuntimeState[];
+  logs: string[];
+  floatingDamages: FloatingDamage[];
+  bossHalfHpTriggeredIds: string[];
+}
+
+export function executeSingleHeroQuickStrike(
+  heroId: string,
+  heroesIn: HeroRuntimeState[],
+  enemiesIn: EnemyRuntimeState[],
+  weather: WeatherType,
+  rng: () => number = Math.random
+): HeroQuickStrikeOutcome {
+  const heroes = heroesIn.map((h) => ({ ...h }));
+  const enemies = enemiesIn.map((e) => ({ ...e }));
+  const logs: string[] = [];
+  const floatingDamages: FloatingDamage[] = [];
+  const bossHalfHpTriggeredIds: string[] = [];
+
+  const attacker = heroes.find((h) => h.heroId === heroId && h.currentHp > 0);
+  const aliveEnemies = enemies.filter((e) => e.currentHp > 0);
+  if (!attacker || aliveEnemies.length === 0) {
+    return { heroes, enemies, logs, floatingDamages, bossHalfHpTriggeredIds };
+  }
+
+  attacker.atbProgress = 0;
+  attacker.currentMana = Math.min(attacker.maxMana, attacker.currentMana + 1);
+
+  const target = aliveEnemies[Math.floor(rng() * aliveEnemies.length)];
+  const elemMult = getElementMultiplier(attacker.data.element, target.config.element);
+  const weatherMult = getWeatherMultiplier(attacker.data.element, weather);
+  const dmg = Math.max(
+    20,
+    Math.round(attacker.atk * 0.72 * elemMult * weatherMult - target.config.def * 0.4)
+  );
+
+  target.currentHp = Math.max(0, target.currentHp - dmg);
+  floatingDamages.push(mkFloat(target.config.id, `-${dmg} TỐC KÍCH!`, 'text-cyan-300'));
+  logs.push(`⚡ ${attacker.data.name} (SPD ${attacker.spd}) đầy ATB, tốc kích ${target.config.name} -${dmg} HP (+1 Nộ)!`);
+
+  if (
+    target.config.isBoss &&
+    !target.halfHpTriggered &&
+    target.currentHp > 0 &&
+    target.currentHp <= target.config.maxHp * 0.5
+  ) {
+    target.halfHpTriggered = true;
+    bossHalfHpTriggeredIds.push(target.config.id);
+  }
+
+  return { heroes, enemies, logs, floatingDamages, bossHalfHpTriggeredIds };
 }
 
 export interface SkillExecutionResult {

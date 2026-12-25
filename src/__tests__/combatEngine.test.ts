@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialBoard, type MatchStepResult } from '../core/boardEngine';
 import {
+  MAX_UNIT_SPEED,
+  MIN_UNIT_SPEED,
   calculateTileDamage,
+  clampUnitSpeed,
+  computeAtbSpeedFromSpd,
   computeHeroRuntime,
   executeEnemyTurn,
   executeHeroSkill,
   executeSingleEnemyStrike,
+  executeSingleHeroQuickStrike,
   resolveMatchCombat,
 } from '../core/combatEngine';
 import { getElementMultiplier, getWeatherMultiplier } from '../core/elementChart';
@@ -29,6 +34,7 @@ function mkStageEnemies(stageIdx = 0): EnemyRuntimeState[] {
   return STAGES[stageIdx].enemies.slice(0, 3).map((cfg, i) => ({
     config: cfg,
     currentHp: cfg.maxHp,
+    spd: clampUnitSpeed(cfg.spd),
     turnsUntilAttack: cfg.attackInterval,
     turnsElapsed: 0,
     halfHpTriggered: false,
@@ -36,7 +42,7 @@ function mkStageEnemies(stageIdx = 0): EnemyRuntimeState[] {
     burnDamage: 0,
     charmTurns: 0,
     atbProgress: i * 15,
-    atbSpeed: 10,
+    atbSpeed: computeAtbSpeedFromSpd(cfg.spd),
   }));
 }
 
@@ -209,6 +215,7 @@ describe('combatEngine (3v3, AOE >=5, counter-attack & real-time ATB)', () => {
     const enemy: EnemyRuntimeState = {
       config: dongTracCfg,
       currentHp: 2000,
+      spd: dongTracCfg.spd,
       turnsUntilAttack: 2,
       turnsElapsed: 2,
       halfHpTriggered: false,
@@ -216,11 +223,64 @@ describe('combatEngine (3v3, AOE >=5, counter-attack & real-time ATB)', () => {
       burnDamage: 0,
       charmTurns: 0,
       atbProgress: 20,
-      atbSpeed: 10,
+      atbSpeed: computeAtbSpeedFromSpd(dongTracCfg.spd),
     };
     const out = executeEnemyTurn(board, [mkTestHero('trieu_van')], [enemy], 0, 'None', 1);
     let fogCount = 0;
     out.board.forEach((row) => row.forEach((t) => { if (t.obstacle === 'Fog') fogCount++; }));
     expect(fogCount).toBe(6);
+  });
+
+  it('enforces strict 2x max-to-min speed ratio across all 40 heroes and all stage enemies', () => {
+    expect(MAX_UNIT_SPEED).toBe(MIN_UNIT_SPEED * 2);
+    expect(computeAtbSpeedFromSpd(MAX_UNIT_SPEED)).toBe(computeAtbSpeedFromSpd(MIN_UNIT_SPEED) * 2);
+
+    const allSpeeds: number[] = [];
+    for (const h of HEROES) {
+      const baseRt = computeHeroRuntime(h, {
+        heroId: h.id,
+        level: 1,
+        stars: h.baseRarity,
+        shards: 0,
+        selectedBranchId: null,
+        affinity: 0,
+      });
+      const maxedRt = computeHeroRuntime(h, {
+        heroId: h.id,
+        level: 60,
+        stars: 6,
+        shards: 0,
+        selectedBranchId: h.classBranches[0].id,
+        affinity: 50,
+      });
+      expect(baseRt.spd).toBeGreaterThanOrEqual(MIN_UNIT_SPEED);
+      expect(baseRt.spd).toBeLessThanOrEqual(MAX_UNIT_SPEED);
+      expect(maxedRt.spd).toBeGreaterThanOrEqual(MIN_UNIT_SPEED);
+      expect(maxedRt.spd).toBeLessThanOrEqual(MAX_UNIT_SPEED);
+      allSpeeds.push(baseRt.spd, maxedRt.spd);
+    }
+
+    for (const stage of STAGES) {
+      for (const e of stage.enemies) {
+        expect(e.spd).toBeGreaterThanOrEqual(MIN_UNIT_SPEED);
+        expect(e.spd).toBeLessThanOrEqual(MAX_UNIT_SPEED);
+        allSpeeds.push(e.spd);
+      }
+    }
+
+    const minSpd = Math.min(...allSpeeds);
+    const maxSpd = Math.max(...allSpeeds);
+    expect(maxSpd / minSpd).toBeLessThanOrEqual(2.0);
+  });
+
+  it('executes hero real-time ATB quick strike, deals damage, adds +1 mana, and resets ATB to 0', () => {
+    const tv = mkTestHero('trieu_van');
+    tv.atbProgress = 100;
+    const enemies = mkStageEnemies(0);
+    const out = executeSingleHeroQuickStrike('trieu_van', [tv], enemies, 'None', () => 0.0);
+    expect(out.heroes[0].atbProgress).toBe(0);
+    expect(out.heroes[0].currentMana).toBe(1);
+    expect(out.enemies[0].currentHp).toBeLessThan(enemies[0].currentHp);
+    expect(out.logs[0]).toContain('đầy ATB, tốc kích');
   });
 });
