@@ -286,6 +286,27 @@ export const GemJewel: React.FC<GemJewelProps> = ({ element, special, fogged = f
 
       {renderShape()}
 
+      {/* Liquid Glass Refractive Dome + Fresnel Rim + Caustic Bounce clipped to gem silhouette */}
+      <g clipPath={`url(#${clipId})`} pointerEvents="none">
+        <defs>
+          <linearGradient id={`lg_dome_${uid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.62" />
+            <stop offset="38%" stopColor="#ffffff" stopOpacity="0.16" />
+            <stop offset="56%" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="86%" stopColor="#ffffff" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="#ffffff" stopOpacity="0.34" />
+          </linearGradient>
+        </defs>
+        {/* Top liquid glass meniscus reflection */}
+        <ellipse cx="32" cy="15" rx="22" ry="11" fill={`url(#lg_dome_${uid})`} />
+        {/* Bottom translucent liquid caustic glow */}
+        <ellipse cx="32" cy="52" rx="16" ry="5.5" fill="#ffffff" fillOpacity="0.26" />
+        {/* Tiny liquid crystal refraction bubbles */}
+        <circle cx="21" cy="21" r="2.2" fill="#ffffff" fillOpacity="0.72" />
+        <circle cx="17.5" cy="26.5" r="1.2" fill="#ffffff" fillOpacity="0.58" />
+        <circle cx="44" cy="43" r="1.4" fill="#ffffff" fillOpacity="0.42" />
+      </g>
+
       {/* Striped Horizontal Candy Bands clipped inside the 3D gem */}
       {special === 'LineH' && (
         <g clipPath={`url(#${clipId})`}>

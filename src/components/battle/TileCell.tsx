@@ -55,20 +55,22 @@ export const TileCell: React.FC<TileCellProps> = ({
     startRef.current = null;
   };
 
+  const sheenDelay = `${((tile.row * 7 + tile.col) * 0.47) % 6.4}s`;
+
   return (
     <div
       data-testid={`tile-${tile.row}-${tile.col}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      className={`relative aspect-square select-none touch-none rounded-xl bg-gradient-to-b from-slate-800/75 to-slate-950/95 p-0.5 border shadow-[inset_0_2px_4px_rgba(0,0,0,0.65)] transition-colors ${
+      className={`relative aspect-square select-none touch-none rounded-xl bg-gradient-to-b from-white/[0.08] via-slate-900/75 to-slate-950/90 p-0.5 border shadow-[inset_0_1px_1px_rgba(255,255,255,0.16),inset_0_-2px_5px_rgba(0,0,0,0.65)] backdrop-blur-[2px] transition-colors ${
         isInvalidSwap
           ? 'border-red-400 ring-2 ring-red-500/80 z-20'
           : isSelected
-          ? 'border-amber-300 ring-2 ring-amber-400/95 shadow-[0_0_14px_rgba(251,191,36,0.55)] z-10'
+          ? 'border-amber-300 ring-2 ring-amber-400/95 shadow-[0_0_16px_rgba(251,191,36,0.65)] z-10'
           : isHighlighted
           ? 'border-emerald-300 ring-2 ring-emerald-400 animate-pulse z-10'
-          : 'border-slate-700/60'
+          : 'border-white/15'
       } ${disabled ? 'cursor-default' : 'cursor-pointer'}`}
     >
       {tile.gem !== 'None' && (
@@ -90,11 +92,19 @@ export const TileCell: React.FC<TileCellProps> = ({
             scale: { type: 'spring', stiffness: 360, damping: 22 },
             opacity: { duration: 0.16 },
           }}
-          className={`w-full h-full flex items-center justify-center p-0.5 ${
+          className={`relative overflow-hidden rounded-xl w-full h-full flex items-center justify-center p-0.5 ${
             tile.special === 'Rainbow' ? 'animate-[spin_8s_linear_infinite]' : ''
           } ${tile.special === 'Bomb3x3' ? 'animate-pulse' : ''}`}
         >
           <GemJewel element={tile.gem} special={tile.special} fogged={fogged} />
+
+          {/* Periodic Liquid-Glass Specular Glint Sweep */}
+          {!fogged && (
+            <div
+              style={{ animationDelay: sheenDelay }}
+              className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 liquid-sheen-sweep bg-gradient-to-r from-transparent via-white/75 to-transparent"
+            />
+          )}
         </motion.div>
       )}
 
