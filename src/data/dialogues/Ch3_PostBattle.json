@@ -1,0 +1,14 @@
+{
+  "sceneId": "Ch3_PostBattle",
+  "backgroundId": "TruongAn_Dem",
+  "lines": [
+    {
+      "speaker": "Điêu Thuyền",
+      "portraitId": "DieuThuyen_Grace",
+      "position": "Left",
+      "text": "Trường An đã tan sương mù! Thiếp nguyện gia nhập đội hình và mở Điểm Tướng Đài cho Kỳ Sư chiêu mộ hiền tài!",
+      "vfx": "StarUpAura",
+      "triggerGameplay": "Reward:UnlockHero:dieu_thuyen"
+    }
+  ]
+}

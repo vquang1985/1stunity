@@ -1,0 +1,20 @@
+{
+  "sceneId": "Ch4_Scene1",
+  "backgroundId": "QuanDo_Tuyet",
+  "lines": [
+    {
+      "speaker": "Thiên Cơ Sư",
+      "portraitId": "Main_Calm",
+      "position": "Left",
+      "text": "Kho lương Ô Sào giữa đêm đông năm 200! Mặt bàn cờ bị đóng Băng và có Thùng Dầu đếm ngược!",
+      "triggerGameplay": "HighlightCountdownTiles"
+    },
+    {
+      "speaker": "Thuần Vu Quỳnh",
+      "portraitId": "OSao_Guard",
+      "position": "Right",
+      "text": "Kẻ nào dám tập kích kho lương Ô Sào?! Đốt thùng dầu thiêu rụi chúng!",
+      "triggerGameplay": "StartStage:stage_ch4"
+    }
+  ]
+}

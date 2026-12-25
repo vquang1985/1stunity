@@ -1,0 +1,20 @@
+{
+  "sceneId": "Ch3_Scene1",
+  "backgroundId": "TruongAn_Dem",
+  "lines": [
+    {
+      "speaker": "Đổng Trác",
+      "portraitId": "DongTrac_Smug",
+      "position": "Right",
+      "text": "Trường An nằm trong tay lão phu! Sương mù yêu khí sẽ che mờ mắt các ngươi!",
+      "vfx": "FogSpread"
+    },
+    {
+      "speaker": "Điêu Thuyền",
+      "portraitId": "DieuThuyen_Grace",
+      "position": "Left",
+      "text": "Kỳ Sư hãy cẩn thận Mây Mù che màu ngọc! Ánh sáng hệ Quang của thiếp có thể khắc chế hệ Ám của Đổng Trác!",
+      "triggerGameplay": "StartStage:stage_ch3"
+    }
+  ]
+}

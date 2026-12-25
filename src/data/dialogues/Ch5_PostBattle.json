@@ -1,0 +1,21 @@
+{
+  "sceneId": "Ch5_PostBattle",
+  "backgroundId": "XichBich_Lua",
+  "lines": [
+    {
+      "speaker": "Gia Cát Lượng",
+      "portraitId": "GiaCatLuong_Calm",
+      "position": "Left",
+      "text": "Đại thắng Xích Bích! Từ nay Gia Cát Lượng nguyện dốc sức phò tá Kỳ Sư!",
+      "vfx": "StarUpAura"
+    },
+    {
+      "speaker": "Hắc Y Nhân",
+      "portraitId": "Shadow_Glitch",
+      "position": "Right",
+      "text": "[NHIỄU TÍN HIỆU...] Ngươi tưởng Xích Bích là hồi kết sao, Thiên Cơ Sư? Vòng lặp lịch sử mới chỉ bắt đầu...",
+      "vfx": "GlitchEffect",
+      "triggerGameplay": "Reward:UnlockHero:gia_cat_luong"
+    }
+  ]
+}

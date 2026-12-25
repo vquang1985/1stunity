@@ -1,0 +1,14 @@
+{
+  "sceneId": "Ch1_PostBattle",
+  "backgroundId": "LangChay_BinhMinh",
+  "lines": [
+    {
+      "speaker": "Triệu Vân",
+      "portraitId": "TrieuVan_Determined",
+      "position": "Left",
+      "text": "Quân Khăn Vàng đã rút lui! Ngôi làng được bảo toàn rồi. Từ nay Triệu Vân nguyện đồng hành cùng Kỳ Sư!",
+      "vfx": "StarUpAura",
+      "triggerGameplay": "Reward:UnlockHero:trieu_van"
+    }
+  ]
+}

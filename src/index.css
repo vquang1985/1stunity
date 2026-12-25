@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes screen-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 3px, 0); }
+  40% { transform: translate3d(6px, -3px, 0); }
+  60% { transform: translate3d(-4px, -2px, 0); }
+  80% { transform: translate3d(4px, 2px, 0); }
+}
+
+@keyframes glitch-jitter {
+  0%, 100% { filter: hue-rotate(0deg); transform: skewX(0deg); }
+  25% { filter: hue-rotate(40deg) contrast(1.4); transform: skewX(-2deg); }
+  50% { filter: hue-rotate(-30deg) saturate(1.8); transform: skewX(2deg); }
+  75% { filter: hue-rotate(20deg); transform: skewX(-1deg); }
+}
+
+.animate-screen-shake {
+  animation: screen-shake 0.42s ease-in-out;
+}
+
+.animate-glitch {
+  animation: glitch-jitter 0.35s ease-in-out 2;
+}

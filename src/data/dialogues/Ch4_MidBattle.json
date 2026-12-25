@@ -1,0 +1,13 @@
+{
+  "sceneId": "Ch4_MidBattle",
+  "backgroundId": "QuanDo_Tuyet",
+  "lines": [
+    {
+      "speaker": "Triệu Vân",
+      "portraitId": "TrieuVan_Determined",
+      "position": "Left",
+      "text": "Chú ý bộ đếm trên các Thùng Dầu! Phải ghép ngọc phá chúng trước khi về 0!",
+      "triggerGameplay": "ResumeBoard"
+    }
+  ]
+}

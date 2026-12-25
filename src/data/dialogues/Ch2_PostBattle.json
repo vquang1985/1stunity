@@ -1,0 +1,14 @@
+{
+  "sceneId": "Ch2_PostBattle",
+  "backgroundId": "HoLaoQuan",
+  "lines": [
+    {
+      "speaker": "Triệu Vân",
+      "portraitId": "TrieuVan_Determined",
+      "position": "Left",
+      "text": "Lữ Bố đã tạm lui binh! Kỳ Ngọc vừa cộng hưởng, mở khóa tính năng Lên Sao cho danh tướng!",
+      "vfx": "StarUpAura",
+      "triggerGameplay": "UnlockFeature:StarUp"
+    }
+  ]
+}

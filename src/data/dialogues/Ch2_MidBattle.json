@@ -1,0 +1,21 @@
+{
+  "sceneId": "Ch2_MidBattle",
+  "backgroundId": "HoLaoQuan",
+  "lines": [
+    {
+      "speaker": "Lữ Bố",
+      "portraitId": "LuBo_Fury",
+      "position": "Right",
+      "text": "Khá lắm! Nhưng chớ vội đắc ý — Phương Thiên Họa Kích: PHÁ ĐỊA!",
+      "vfx": "ScreenShake",
+      "triggerGameplay": "BossAction:Lock4Tiles_CrackedEarth"
+    },
+    {
+      "speaker": "Thiên Cơ Sư",
+      "portraitId": "Main_Calm",
+      "position": "Left",
+      "text": "Lữ Bố vừa khóa 4 ô bằng Đất Nứt! Hãy nổ ngọc kề bên để phá khóa!",
+      "triggerGameplay": "ResumeBoard"
+    }
+  ]
+}

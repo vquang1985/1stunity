@@ -1,0 +1,13 @@
+{
+  "sceneId": "Ch1_MidBattle",
+  "backgroundId": "LangChay_Dem",
+  "lines": [
+    {
+      "speaker": "Triệu Vân",
+      "portraitId": "TrieuVan_Determined",
+      "position": "Left",
+      "text": "Nộ Khí đã tụ đầy! Kỳ Sư, hãy bấm vào thẻ tướng Triệu Vân để tung tuyệt chiêu Long Đảm Thương!",
+      "triggerGameplay": "HighlightSkillButton:trieu_van"
+    }
+  ]
+}

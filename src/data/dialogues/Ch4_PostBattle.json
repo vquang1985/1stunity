@@ -1,0 +1,14 @@
+{
+  "sceneId": "Ch4_PostBattle",
+  "backgroundId": "QuanDo_Tuyet",
+  "lines": [
+    {
+      "speaker": "Thiên Cơ Sư",
+      "portraitId": "Main_Calm",
+      "position": "Left",
+      "text": "Ô Sào đã bị hạ! Các danh tướng đạt Cấp 40 & 4★ giờ đã có thể Chuyển Chức (Long Kỵ / Hổ Vệ / Thiên Sư / Quốc Sĩ)!",
+      "vfx": "StarUpAura",
+      "triggerGameplay": "UnlockFeature:ClassPromotion"
+    }
+  ]
+}

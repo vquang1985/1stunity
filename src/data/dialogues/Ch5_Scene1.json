@@ -1,0 +1,20 @@
+{
+  "sceneId": "Ch5_Scene1",
+  "backgroundId": "XichBich_Lua",
+  "lines": [
+    {
+      "speaker": "Gia Cát Lượng",
+      "portraitId": "GiaCatLuong_Calm",
+      "position": "Left",
+      "text": "Vạn sự câu bị, chỉ khiếm Đông Phong! Đêm nay Gió Đông Nam sẽ tăng +30% uy lực cho hệ Hỏa!",
+      "vfx": "FireStorm_FullScreen"
+    },
+    {
+      "speaker": "Chu Du",
+      "portraitId": "ChuDu_Fire",
+      "position": "Center",
+      "text": "Kỳ Sư hãy thử tráo 2 viên Ngọc Đặc Biệt với nhau để kích hoạt Combo Đại Trận Pháp thiêu rụi chiến thuyền Tào Tháo!",
+      "triggerGameplay": "StartStage:stage_ch5"
+    }
+  ]
+}

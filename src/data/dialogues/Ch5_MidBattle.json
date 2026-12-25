@@ -1,0 +1,14 @@
+{
+  "sceneId": "Ch5_MidBattle",
+  "backgroundId": "XichBich_Lua",
+  "lines": [
+    {
+      "speaker": "Gia Cát Lượng",
+      "portraitId": "GiaCatLuong_Calm",
+      "position": "Left",
+      "text": "Gió Đông Nam đang rít mạnh! Toàn quân tổng tiến công bằng Hỏa Công!",
+      "vfx": "FireStorm_FullScreen",
+      "triggerGameplay": "ResumeBoard"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "sceneId": "Ch1_Scene1",
+  "backgroundId": "LangChay_Dem",
+  "lines": [
+    {
+      "speaker": "Thiên Cơ Sư",
+      "portraitId": "Main_Calm",
+      "position": "Left",
+      "text": "Năm 184... Ta thực sự đã xuyên không về thời loạn Khăn Vàng! Khối Kỳ Ngọc Ngũ Hành trên tay đang phát sáng!",
+      "vfx": "FlashWhite"
+    },
+    {
+      "speaker": "Triệu Vân",
+      "portraitId": "TrieuVan_Determined",
+      "position": "Left",
+      "text": "Quân Khăn Vàng đang đốt phá ngôi làng! Các hạ là Kỳ Sư trong truyền thuyết sao? Xin hãy trợ giúp ta phá vòng vây!",
+      "vfx": ""
+    },
+    {
+      "speaker": "Tướng Khăn Vàng",
+      "portraitId": "KhanVang_Angry",
+      "position": "Right",
+      "text": "Thương thiên dĩ tử, hoàng thiên đương lập! Kẻ nào cản đường đều phải chôn thây trong biển lửa!",
+      "vfx": "RedFlash"
+    },
+    {
+      "speaker": "Thiên Cơ Sư",
+      "portraitId": "Main_Calm",
+      "position": "Left",
+      "text": "Địch mang hệ Hỏa! Ngọc Thủy của Triệu Vân sẽ khắc chế gây 1.5x sát thương!",
+      "choices": [
+        {
+          "label": "A. Tin tưởng Triệu Vân — Để ngươi tiên phong phá trận! (+10 Hảo cảm)",
+          "affinityHeroId": "trieu_van",
+          "affinityDelta": 10,
+          "nextLineIndex": 4
+        },
+        {
+          "label": "B. Giữ trận hình vững chắc, dùng Kỳ Ngọc yểm trợ phía sau. (+4 Hảo cảm)",
+          "affinityHeroId": "trieu_van",
+          "affinityDelta": 4,
+          "nextLineIndex": 5
+        }
+      ]
+    },
+    {
+      "speaker": "Triệu Vân",
+      "portraitId": "TrieuVan_Determined",
+      "position": "Left",
+      "text": "Đa tạ Kỳ Sư tin tưởng! Triệu Tử Long quyết không phụ kỳ vọng — hãy ghép 3 viên ngọc cùng màu để khai chiến!",
+      "triggerGameplay": "StartStage:stage_ch1"
+    },
+    {
+      "speaker": "Triệu Vân",
+      "portraitId": "TrieuVan_Determined",
+      "position": "Left",
+      "text": "Thật cẩn trọng! Ta sẽ theo nhịp Kỳ Ngọc của ngài để tiến công!",
+      "triggerGameplay": "StartStage:stage_ch1"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "sceneId": "Ch3_MidBattle",
+  "backgroundId": "TruongAn_Dem",
+  "lines": [
+    {
+      "speaker": "Điêu Thuyền",
+      "portraitId": "DieuThuyen_Grace",
+      "position": "Left",
+      "text": "Đổng Trác đang tung thêm Mây Mù! Ghép ngọc xuyên qua màn sương hoặc dùng kỹ năng để hóa giải!",
+      "triggerGameplay": "ResumeBoard"
+    }
+  ]
+}

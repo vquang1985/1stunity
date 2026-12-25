@@ -1,0 +1,20 @@
+{
+  "sceneId": "Ch2_Scene1",
+  "backgroundId": "HoLaoQuan",
+  "lines": [
+    {
+      "speaker": "Lữ Bố",
+      "portraitId": "LuBo_Fury",
+      "position": "Right",
+      "text": "Nhân trung Lữ Bố, mã trung Xích Thố! Trước ải Hổ Lao Quan, ai dám tiếp một kích của ta?!",
+      "vfx": "ScreenShake"
+    },
+    {
+      "speaker": "Triệu Vân",
+      "portraitId": "TrieuVan_Determined",
+      "position": "Left",
+      "text": "Hắn mang khí tức hệ Ám cực mạnh và có rào gỗ chắn bàn cờ! Hãy phá ngọc kế bên Thùng Gỗ để mở đường!",
+      "triggerGameplay": "StartStage:stage_ch2"
+    }
+  ]
+}
