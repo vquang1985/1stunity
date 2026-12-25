@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { BOARD_SIZE, isInBounds, isTileSwappable } from '../../core/boardEngine';
 import type { Coord, ElementType, TileData } from '../../core/types';
 import type { BoardBurstEffect, CandyBurstKind } from '../../store/useGameStore';
@@ -101,27 +101,29 @@ export const Match3Board: React.FC<Match3BoardProps> = ({
         latestBurst?.tier === 5 ? 'animate-screen-shake ring-2 ring-amber-400/90' : ''
       }`}
     >
-      <div className="grid grid-cols-7 gap-1">
-        {board.map((row) =>
-          row.map((tile) => {
-            const isSel = selected?.row === tile.row && selected?.col === tile.col;
-            const isHi = highlightedCoords.some((c) => c.row === tile.row && c.col === tile.col);
-            const isInvalid = invalidSwapCoords.some((c) => c.row === tile.row && c.col === tile.col);
-            return (
-              <TileCell
-                key={`${tile.row}-${tile.col}`}
-                tile={tile}
-                isSelected={isSel}
-                isHighlighted={isHi}
-                isInvalidSwap={isInvalid}
-                disabled={disabled}
-                onSelect={handleSelect}
-                onSwipe={handleSwipe}
-              />
-            );
-          })
-        )}
-      </div>
+      <LayoutGroup id="match3-board">
+        <div className="grid grid-cols-7 gap-1">
+          {board.map((row) =>
+            row.map((tile) => {
+              const isSel = selected?.row === tile.row && selected?.col === tile.col;
+              const isHi = highlightedCoords.some((c) => c.row === tile.row && c.col === tile.col);
+              const isInvalid = invalidSwapCoords.some((c) => c.row === tile.row && c.col === tile.col);
+              return (
+                <TileCell
+                  key={`${tile.row}-${tile.col}`}
+                  tile={tile}
+                  isSelected={isSel}
+                  isHighlighted={isHi}
+                  isInvalidSwap={isInvalid}
+                  disabled={disabled}
+                  onSelect={handleSelect}
+                  onSwipe={handleSwipe}
+                />
+              );
+            })
+          )}
+        </div>
+      </LayoutGroup>
 
       {/* Candy Crush Style Special Explosion VFX Layer */}
       <AnimatePresence>

@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import {
   applyObstacleToRandomTiles,
+  canSwap,
   createInitialBoard,
   swapAndResolve,
+  swapTilesVisual,
 } from '../core/boardEngine';
 import {
   computeHeroRuntime,
@@ -419,26 +421,34 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   attemptSwap: async (a, b) => {
     const state = get();
     if (state.isBusy || state.boardPaused || state.battleOutcome !== 'none') return;
+    if (!canSwap(state.board, a, b)) return;
 
-    const result = swapAndResolve(state.board, a, b);
-    if (!result.valid) {
-      soundSynth.playInvalidSwap();
-      set({ invalidSwapCoords: [a, b] });
-      await sleep(260);
-      set({ invalidSwapCoords: [] });
-      return;
-    }
+    const originalBoard = state.board;
+    const result = swapAndResolve(originalBoard, a, b);
 
+    // Phase 1: Deliberate visible tile swap glide (both tiles smoothly exchange slots!)
     soundSynth.playSwap();
-    const nextTurnsLeft = Math.max(0, state.turnsLeft - 1);
     set({
       isBusy: true,
-      turnsLeft: nextTurnsLeft,
+      board: swapTilesVisual(originalBoard, a, b),
       highlightedCoords: [],
       comboCount: 0,
       boardEffects: [],
       activeVfx: '',
     });
+    await sleep(230);
+
+    // Invalid swap: smoothly glide both tiles BACK to their original slots!
+    if (!result.valid) {
+      soundSynth.playInvalidSwap();
+      set({ board: originalBoard, invalidSwapCoords: [a, b] });
+      await sleep(260);
+      set({ invalidSwapCoords: [], isBusy: false });
+      return;
+    }
+
+    const nextTurnsLeft = Math.max(0, state.turnsLeft - 1);
+    set({ turnsLeft: nextTurnsLeft });
 
     let curHeroes = state.heroes;
     let curEnemies = state.enemies;
@@ -517,8 +527,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         pendingMidDialogue = state.activeStage.midBattleDialogueId;
       }
 
+      // Phase 2: Pop matched tiles (pre-gravity) + fire Candy Crush explosion VFX!
       set((prev) => ({
-        board: step.boardSnapshot,
+        board: step.preGravitySnapshot,
         heroes: curHeroes,
         enemies: curEnemies,
         teamHp: curTeamHp,
@@ -531,7 +542,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         ch1MidDialogueTriggered: triggeredCh1Mid,
       }));
 
-      await sleep(tier === 5 ? 520 : tier === 4 ? 390 : 280);
+      await sleep(tier === 5 ? 360 : tier === 4 ? 290 : 210);
+
+      // Phase 3: Gravity drop & new gems cascade smoothly down!
+      set({ board: step.boardSnapshot });
+      await sleep(270);
     }
 
     set({ boardEffects: [], activeVfx: '' });

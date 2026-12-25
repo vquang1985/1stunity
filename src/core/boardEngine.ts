@@ -41,6 +41,7 @@ export interface MatchStepResult {
   obstaclesBroken: number;
   triggeredSpecials: SpecialGemType[];
   spawnedSpecials: SpecialGemType[];
+  preGravitySnapshot: TileData[][];
   boardSnapshot: TileData[][];
 }
 
@@ -239,6 +240,14 @@ function swapTilePayloads(a: TileData, b: TileData): void {
   b.special = tmpSpec;
 }
 
+export function swapTilesVisual(inputBoard: TileData[][], a: Coord, b: Coord): TileData[][] {
+  const next = cloneBoard(inputBoard);
+  if (isInBounds(a.row, a.col) && isInBounds(b.row, b.col)) {
+    swapTilePayloads(next[a.row][a.col], next[b.row][b.col]);
+  }
+  return next;
+}
+
 function resolveClearQueue(
   board: TileData[][],
   initialCoords: Coord[],
@@ -362,6 +371,7 @@ function resolveClearQueue(
     }
   }
 
+  const snap = cloneBoard(board);
   return {
     comboStep,
     clearedCells,
@@ -371,7 +381,8 @@ function resolveClearQueue(
     obstaclesBroken,
     triggeredSpecials,
     spawnedSpecials,
-    boardSnapshot: cloneBoard(board),
+    preGravitySnapshot: snap,
+    boardSnapshot: snap,
   };
 }
 
