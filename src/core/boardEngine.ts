@@ -39,6 +39,8 @@ export interface MatchStepResult {
   clearedByColAndElement: Record<number, Partial<Record<ElementType, number>>>;
   largestGroupSize: number;
   obstaclesBroken: number;
+  triggeredSpecials: SpecialGemType[];
+  spawnedSpecials: SpecialGemType[];
   boardSnapshot: TileData[][];
 }
 
@@ -260,6 +262,8 @@ function resolveClearQueue(
   const clearedCells: Coord[] = [];
   const clearedByElement: Partial<Record<ElementType, number>> = {};
   const clearedByColAndElement: Record<number, Partial<Record<ElementType, number>>> = {};
+  const triggeredSpecials: SpecialGemType[] = [];
+  const spawnedSpecials: SpecialGemType[] = [];
   let obstaclesBroken = 0;
 
   let safety = 0;
@@ -289,6 +293,10 @@ function resolveClearQueue(
     const elem = tile.gem;
     const spec = tile.special;
     tile.special = 'None';
+
+    if (spec !== 'None') {
+      triggeredSpecials.push(spec);
+    }
 
     if (spec === 'LineH') {
       for (let c = 0; c < BOARD_SIZE; c++) enqueue(cur.row, c);
@@ -320,6 +328,7 @@ function resolveClearQueue(
     if (spawn) {
       tile.gem = spawn.gem;
       tile.special = spawn.special;
+      spawnedSpecials.push(spawn.special);
     } else {
       tile.gem = 'None';
       tile.special = 'None';
@@ -360,6 +369,8 @@ function resolveClearQueue(
     clearedByColAndElement,
     largestGroupSize,
     obstaclesBroken,
+    triggeredSpecials,
+    spawnedSpecials,
     boardSnapshot: cloneBoard(board),
   };
 }

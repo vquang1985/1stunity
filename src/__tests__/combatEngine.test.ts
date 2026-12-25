@@ -126,8 +126,9 @@ describe('combatEngine', () => {
 
   it('triggers Boss Dong Trac Fog on every 3rd turn', () => {
     const board = createInitialBoard(null);
+    const dongTracCfg = STAGES[2].enemies.find((e) => e.bossArchetype === 'DongTrac')!;
     const enemy = {
-      config: STAGES[2].enemies[0],
+      config: dongTracCfg,
       currentHp: 2000,
       turnsUntilAttack: 2,
       turnsElapsed: 2,

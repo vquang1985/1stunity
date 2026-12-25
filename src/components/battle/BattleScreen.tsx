@@ -8,6 +8,7 @@ import { Match3Board } from './Match3Board';
 export const BattleScreen: React.FC = () => {
   const {
     activeStage,
+    turnsLeft,
     weather,
     board,
     heroes,
@@ -37,6 +38,7 @@ export const BattleScreen: React.FC = () => {
 
   const hpPct = Math.max(0, Math.min(100, (teamHp / teamMaxHp) * 100));
   const lastLog = combatLogs[combatLogs.length - 1] ?? '';
+  const lowTurns = turnsLeft <= 5;
 
   return (
     <div
@@ -45,28 +47,40 @@ export const BattleScreen: React.FC = () => {
       }`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/75 border border-amber-500/30 px-2.5 py-2">
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-950/80 border border-amber-500/35 px-2.5 py-2">
         <button
           type="button"
           onClick={enterLobby}
-          className="flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-2 py-1 text-xs font-bold text-amber-100"
+          className="flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-2 py-1 text-xs font-bold text-amber-100 shrink-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Sảnh
         </button>
 
         <div className="text-center min-w-0 flex-1">
           <div className="text-xs font-extrabold text-amber-300 truncate">{activeStage.name}</div>
-          {weather === 'SoutheastWind' && (
-            <div className="inline-flex items-center gap-1 text-[10px] font-bold text-orange-300">
-              <Flame className="w-3 h-3" /> Gió Đông Nam (+30% Hỏa)
-            </div>
-          )}
+          <div className="flex items-center justify-center gap-2 mt-0.5">
+            <span
+              data-testid="turns-left-badge"
+              className={`rounded-full px-2 py-0.2 text-[10px] font-black border ${
+                lowTurns
+                  ? 'bg-red-600/90 text-white border-red-200 animate-pulse'
+                  : 'bg-slate-800 text-amber-200 border-amber-500/40'
+              }`}
+            >
+              ⏳ Còn {turnsLeft} lượt
+            </span>
+            {weather === 'SoutheastWind' && (
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-orange-300">
+                <Flame className="w-3 h-3" /> +30% Hỏa
+              </span>
+            )}
+          </div>
         </div>
 
         <button
           type="button"
           onClick={() => startCampaignStage(activeStage.id)}
-          className="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-amber-200"
+          className="rounded-lg bg-slate-800 hover:bg-slate-700 p-1.5 text-amber-200 shrink-0"
           title="Đánh lại màn này"
         >
           <RotateCcw className="w-3.5 h-3.5" />

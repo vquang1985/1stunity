@@ -384,7 +384,7 @@ export function executeEnemyTurn(
   const barrelRes = tickCountdownBarrels(board);
   board = barrelRes.board;
   if (barrelRes.exploded > 0) {
-    const barrelDmg = barrelRes.exploded * 180;
+    const barrelDmg = barrelRes.exploded * 320;
     const absorbed = Math.min(teamShield, barrelDmg);
     teamShield -= absorbed;
     teamHp = Math.max(0, teamHp - (barrelDmg - absorbed));
@@ -409,17 +409,32 @@ export function executeEnemyTurn(
 
     enemy.turnsElapsed += 1;
 
-    // Boss Đổng Trác: mỗi 3 lượt phủ Fog lên 6 ô
+    // Boss Đổng Trác: mỗi 3 lượt phủ Fog lên 6 ô và tự hồi 280 HP
     if (enemy.config.bossArchetype === 'DongTrac' && enemy.turnsElapsed % 3 === 0) {
       const fog = applyObstacleToRandomTiles(board, 'Fog', 6, 1);
       board = fog.board;
-      logs.push(`☁️ Boss Đổng Trác tung Mây Mù che ${fog.applied} ô ngọc!`);
+      enemy.currentHp = Math.min(enemy.config.maxHp, enemy.currentHp + 280);
+      logs.push(`☁️ Boss Đổng Trác tung Mây Mù che ${fog.applied} ô & hồi 280 HP!`);
     }
 
-    // Boss Xích Bích: đảm bảo Gió Đông Nam
-    if (enemy.config.bossArchetype === 'XichBich' && weather !== 'SoutheastWind') {
-      weather = 'SoutheastWind';
-      logs.push('🌪️ Gió Đông Nam nổi lên (+30% sát thương Hỏa)!');
+    // Boss Ô Sào: mỗi 3 lượt ném thêm 2 Thùng Dầu đếm ngược 3 lượt
+    if (enemy.config.bossArchetype === 'OSao' && enemy.turnsElapsed % 3 === 0) {
+      const barrels = applyObstacleToRandomTiles(board, 'CountdownBarrel', 2, 1, 3);
+      board = barrels.board;
+      logs.push(`🛢️ Boss Ô Sào ném thêm ${barrels.applied} Thùng Dầu đếm ngược!`);
+    }
+
+    // Boss Xích Bích: đảm bảo Gió Đông Nam & mỗi 3 lượt đóng băng 3 ô
+    if (enemy.config.bossArchetype === 'XichBich') {
+      if (weather !== 'SoutheastWind') {
+        weather = 'SoutheastWind';
+        logs.push('🌪️ Gió Đông Nam nổi lên (+30% sát thương Hỏa)!');
+      }
+      if (enemy.turnsElapsed % 3 === 0) {
+        const ice = applyObstacleToRandomTiles(board, 'Ice', 3, 1);
+        board = ice.board;
+        logs.push(`❄️ Thủy Quân Tào Tháo đóng băng ${ice.applied} ô ngọc!`);
+      }
     }
 
     if (enemy.charmTurns > 0) {
@@ -431,12 +446,15 @@ export function executeEnemyTurn(
     enemy.turnsUntilAttack -= 1;
     if (enemy.turnsUntilAttack <= 0) {
       enemy.turnsUntilAttack = enemy.config.attackInterval;
-      const rawDmg = Math.max(25, Math.round(enemy.config.atk - avgDef * 0.35));
+      const enrageBonus = enemy.config.isBoss && enemy.halfHpTriggered ? 1.25 : 1.0;
+      const rawDmg = Math.max(45, Math.round(enemy.config.atk * enrageBonus - avgDef * 0.3));
       const absorbed = Math.min(teamShield, rawDmg);
       teamShield -= absorbed;
       const netDmg = rawDmg - absorbed;
       teamHp = Math.max(0, teamHp - netDmg);
-      floatingDamages.push(mkFloat('TEAM', `-${netDmg}`, 'text-red-400'));
+      floatingDamages.push(
+        mkFloat('TEAM', `-${netDmg}${enrageBonus > 1 ? ' CUỒNG BẠO!' : ''}`, 'text-red-400')
+      );
       logs.push(`⚔️ ${enemy.config.name} tấn công gây ${netDmg} sát thương!`);
     }
   }

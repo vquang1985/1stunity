@@ -20,6 +20,14 @@ export function resolveEnemyHeroId(enemyId: string): string {
   if (enemyId.includes('lu_bo')) return 'lu_bo';
   if (enemyId.includes('dong_trac')) return 'dong_trac';
   if (enemyId.includes('khan_vang')) return 'truong_giac';
+  if (enemyId.includes('truong_bao')) return 'truong_bao';
+  if (enemyId.includes('quan_hoi')) return 'quan_hoi';
+  if (enemyId.includes('hoa_hung')) return 'hoa_hung';
+  if (enemyId.includes('ly_nho')) return 'ly_nho';
+  if (enemyId.includes('tu_hoang')) return 'tu_hoang';
+  if (enemyId.includes('truong_cap')) return 'truong_cap';
+  if (enemyId.includes('truong_lieu')) return 'truong_lieu';
+  if (enemyId.includes('ha_hau_don')) return 'ha_hau_don';
   if (enemyId.includes('xich_bich')) return 'tao_thao';
   if (enemyId.includes('o_sao')) return 'hoa_hung';
   return 'quan_hoi';

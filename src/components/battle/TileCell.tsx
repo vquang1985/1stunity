@@ -87,20 +87,54 @@ export const TileCell: React.FC<TileCellProps> = ({
             isInvalidSwap
               ? { x: [0, -5, 5, -4, 4, 0], scale: 1 }
               : isSelected
-              ? { scale: 1.14, rotate: [0, -4, 4, 0] }
+              ? { scale: 1.15, rotate: [0, -5, 5, 0] }
               : { scale: 1, x: 0, rotate: 0 }
           }
-          whileTap={disabled ? undefined : { scale: 0.92 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-          className={`w-full h-full flex items-center justify-center border shadow-inner ${
+          whileTap={disabled ? undefined : { scale: 0.9 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 26 }}
+          className={`relative overflow-hidden w-full h-full flex items-center justify-center border shadow-inner ${
             tile.special === 'Rainbow'
-              ? 'rounded-xl bg-gradient-to-br from-amber-300 via-fuchsia-400 to-cyan-400 border-white shadow-lg shadow-fuchsia-400/60'
+              ? 'rounded-full bg-gradient-to-br from-amber-300 via-fuchsia-500 to-cyan-400 border-2 border-white shadow-[0_0_12px_rgba(232,121,249,0.9)]'
+              : tile.special === 'Bomb3x3'
+              ? `rounded-xl bg-gradient-to-br ${meta.bg} border-2 border-amber-200 ring-2 ring-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.85)] animate-pulse`
               : fogged
               ? 'rounded-full bg-gradient-to-br from-slate-500 to-slate-700 border-slate-400'
               : `rounded-full bg-gradient-to-br ${meta.bg} ${meta.border} ${meta.glow}`
           }`}
         >
-          <span className="text-sm font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] leading-none">
+          {/* Candy Crush Glossy Jewel Specular Highlight */}
+          {!fogged && (
+            <div className="pointer-events-none absolute top-0.5 left-1.5 w-3.5 h-1.5 rounded-full bg-white/45 rotate-[-18deg]" />
+          )}
+
+          {/* Striped Horizontal Candy Overlay */}
+          {!fogged && tile.special === 'LineH' && (
+            <div
+              className="pointer-events-none absolute inset-0 opacity-65"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(0deg, rgba(255,255,255,0.85) 0px, rgba(255,255,255,0.85) 3px, transparent 3px, transparent 8px)',
+              }}
+            />
+          )}
+
+          {/* Striped Vertical Candy Overlay */}
+          {!fogged && tile.special === 'LineV' && (
+            <div
+              className="pointer-events-none absolute inset-0 opacity-65"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(90deg, rgba(255,255,255,0.85) 0px, rgba(255,255,255,0.85) 3px, transparent 3px, transparent 8px)',
+              }}
+            />
+          )}
+
+          {/* Spinning Color Bomb Ring */}
+          {!fogged && tile.special === 'Rainbow' && (
+            <div className="pointer-events-none absolute inset-0.5 rounded-full border-2 border-dashed border-white/90 animate-spin" />
+          )}
+
+          <span className="relative z-10 text-sm font-black text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)] leading-none">
             {fogged ? '?' : specialBadge || meta.symbol}
           </span>
         </motion.div>

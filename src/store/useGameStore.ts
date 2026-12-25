@@ -62,9 +62,13 @@ function persistSave(save: SaveStateData): void {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+export type CandyBurstKind = 'normal' | 'lineH' | 'lineV' | 'bomb' | 'rainbow' | 'megaCombo';
+
 export interface BoardBurstEffect {
   id: string;
   tier: 3 | 4 | 5;
+  kind: CandyBurstKind;
+  originCell: Coord;
   cells: Coord[];
   element: import('../core/types').ElementType;
   isSpecialCombo: boolean;
@@ -78,6 +82,7 @@ export interface GameStoreState {
 
   // Battle State
   activeStage: StageConfig | null;
+  turnsLeft: number;
   weather: WeatherType;
   board: TileData[][];
   heroes: HeroRuntimeState[];
@@ -162,6 +167,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   toastMessage: null,
 
   activeStage: null,
+  turnsLeft: 20,
   weather: 'None',
   board: [],
   heroes: [],
@@ -197,6 +203,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({
       screen: 'battle',
       activeStage: stage,
+      turnsLeft: stage.turnLimit,
       weather: stage.weather,
       board,
       heroes,
@@ -423,7 +430,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
 
     soundSynth.playSwap();
-    set({ isBusy: true, highlightedCoords: [], comboCount: 0, boardEffects: [], activeVfx: '' });
+    const nextTurnsLeft = Math.max(0, state.turnsLeft - 1);
+    set({
+      isBusy: true,
+      turnsLeft: nextTurnsLeft,
+      highlightedCoords: [],
+      comboCount: 0,
+      boardEffects: [],
+      activeVfx: '',
+    });
 
     let curHeroes = state.heroes;
     let curEnemies = state.enemies;
@@ -435,10 +450,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     for (const step of result.steps) {
       maxCombo = Math.max(maxCombo, step.comboStep);
+      const specials = [...step.triggeredSpecials, ...step.spawnedSpecials];
+      let kind: CandyBurstKind = 'normal';
+      if (result.wasSpecialCombo && step.comboStep === 1) kind = 'megaCombo';
+      else if (specials.includes('Rainbow') || step.largestGroupSize >= 5) kind = 'rainbow';
+      else if (specials.includes('Bomb3x3')) kind = 'bomb';
+      else if (specials.includes('LineH')) kind = 'lineH';
+      else if (specials.includes('LineV')) kind = 'lineV';
+      else if (step.clearedCells.length >= 4) kind = 'lineH';
+
       const tier: 3 | 4 | 5 =
-        result.wasSpecialCombo || step.largestGroupSize >= 5 || step.clearedCells.length >= 6
+        kind === 'megaCombo' || kind === 'rainbow' || kind === 'bomb' || step.clearedCells.length >= 6
           ? 5
-          : step.largestGroupSize === 4 || step.clearedCells.length >= 4
+          : kind === 'lineH' || kind === 'lineV' || step.clearedCells.length >= 4
           ? 4
           : 3;
 
@@ -449,9 +473,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           | import('../core/types').ElementType
           | undefined) ?? 'Fire';
 
+      const originCell =
+        step.comboStep === 1
+          ? b
+          : step.clearedCells[Math.floor(step.clearedCells.length / 2)] ?? { row: 3, col: 3 };
+
       const burst: BoardBurstEffect = {
         id: `burst_${Date.now()}_${step.comboStep}_${Math.random()}`,
         tier,
+        kind,
+        originCell,
         cells: step.clearedCells,
         element: primaryElement,
         isSpecialCombo: result.wasSpecialCombo && step.comboStep === 1,
@@ -500,7 +531,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         ch1MidDialogueTriggered: triggeredCh1Mid,
       }));
 
-      await sleep(tier === 5 ? 460 : tier === 4 ? 360 : 270);
+      await sleep(tier === 5 ? 520 : tier === 4 ? 390 : 280);
     }
 
     set({ boardEffects: [], activeVfx: '' });
@@ -564,8 +595,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     if (enemyRes.enemies.every((e) => e.currentHp <= 0)) {
       handleVictory(get, set);
-    } else if (enemyRes.teamHp <= 0) {
-      set({ battleOutcome: 'defeat', boardPaused: true });
+    } else if (enemyRes.teamHp <= 0 || nextTurnsLeft <= 0) {
+      set({
+        battleOutcome: 'defeat',
+        boardPaused: true,
+        combatLogs: [
+          ...get().combatLogs,
+          nextTurnsLeft <= 0 ? '⏳ Hết lượt xuất chiến! Thất bại!' : '💀 Đội hình đã gục ngã!',
+        ].slice(-5),
+      });
     }
   },
 

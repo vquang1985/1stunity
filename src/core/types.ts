@@ -162,6 +162,7 @@ export interface StageConfig {
   year: number;
   name: string;
   subtitle: string;
+  turnLimit: number;
   weather: WeatherType;
   bgGradient: string;
   initialObstacles: InitialObstacleConfig[];
