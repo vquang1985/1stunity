@@ -43,13 +43,13 @@ export const EnemyRow: React.FC<EnemyRowProps> = ({ enemies, floatingDamages }) 
                 showBadges
               />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5">
                   {enemy.config.isBoss && (
-                    <span className="text-[8px] font-black bg-red-600 text-white px-1 rounded shrink-0">
+                    <span className="text-[7px] font-black bg-red-600 text-white px-1 rounded shrink-0">
                       BOSS
                     </span>
                   )}
-                  <span className="text-[11px] font-extrabold text-amber-100 truncate">
+                  <span className="text-[10px] font-extrabold text-amber-100 truncate">
                     {enemy.config.name}
                   </span>
                 </div>

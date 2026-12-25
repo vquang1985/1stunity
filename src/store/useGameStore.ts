@@ -163,7 +163,14 @@ function buildStageBattleState(stage: StageConfig, save: SaveStateData) {
     burnDamage: 0,
     charmTurns: 0,
     atbProgress: idx * 14,
-    atbSpeed: cfg.attackInterval <= 2 ? 12.5 : 9.5,
+    atbSpeed:
+      stage.chapter >= 5
+        ? cfg.isBoss
+          ? 15.5
+          : 14.0
+        : cfg.attackInterval <= 2
+        ? 12.5
+        : 9.5,
   }));
 
   const board = createInitialBoard(stage);

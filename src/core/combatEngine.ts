@@ -503,7 +503,7 @@ export function executeEnemyTurn(
   const barrelRes = tickCountdownBarrels(board);
   board = barrelRes.board;
   if (barrelRes.exploded > 0) {
-    const barrelDmg = barrelRes.exploded * 240;
+    const barrelDmg = barrelRes.exploded * 170;
     for (const h of heroes) {
       if (h.currentHp <= 0) continue;
       const absorbed = Math.min(teamShield, barrelDmg);
@@ -544,7 +544,7 @@ export function executeEnemyTurn(
       logs.push(`🛢️ Boss Ô Sào ném thêm ${barrels.applied} Thùng Dầu đếm ngược!`);
     }
 
-    // Boss Xích Bích: đảm bảo Gió Đông Nam & mỗi 3 lượt đóng băng 3 ô
+    // Boss Xích Bích: đảm bảo Gió Đông Nam & mỗi 3 lượt đóng băng 3 ô + tung Xích Bích Liên Hoàn AOE
     if (enemy.config.bossArchetype === 'XichBich') {
       if (weather !== 'SoutheastWind') {
         weather = 'SoutheastWind';
@@ -553,7 +553,17 @@ export function executeEnemyTurn(
       if (enemy.turnsElapsed % 3 === 0) {
         const ice = applyObstacleToRandomTiles(board, 'Ice', 3, 1);
         board = ice.board;
-        logs.push(`❄️ Thủy Quân Tào Tháo đóng băng ${ice.applied} ô ngọc!`);
+        const aoeRaw = Math.round(enemy.config.atk * (enemy.halfHpTriggered ? 0.9 : 0.72));
+        for (const h of heroes) {
+          if (h.currentHp <= 0) continue;
+          const reduced = Math.max(40, Math.round(aoeRaw - h.def * 0.25));
+          const absorbed = Math.min(teamShield, reduced);
+          teamShield -= absorbed;
+          const net = reduced - absorbed;
+          h.currentHp = Math.max(0, h.currentHp - net);
+          floatingDamages.push(mkFloat(`HERO:${h.heroId}`, `-${net} LIÊN HOÀN!`, 'text-rose-400'));
+        }
+        logs.push(`❄️🔥 Boss Tào Tháo đóng băng ${ice.applied} ô & tung Xích Bích Liên Hoàn AOE!`);
       }
     }
 
