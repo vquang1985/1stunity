@@ -55,8 +55,6 @@ export const TileCell: React.FC<TileCellProps> = ({
     startRef.current = null;
   };
 
-  const sheenDelay = `${((tile.row * 7 + tile.col) * 0.47) % 6.4}s`;
-
   return (
     <div
       data-testid={`tile-${tile.row}-${tile.col}`}
@@ -97,14 +95,6 @@ export const TileCell: React.FC<TileCellProps> = ({
           } ${tile.special === 'Bomb3x3' ? 'animate-pulse' : ''}`}
         >
           <GemJewel element={tile.gem} special={tile.special} fogged={fogged} />
-
-          {/* Periodic Liquid-Glass Specular Glint Sweep */}
-          {!fogged && (
-            <div
-              style={{ animationDelay: sheenDelay }}
-              className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 liquid-sheen-sweep bg-gradient-to-r from-transparent via-white/75 to-transparent"
-            />
-          )}
         </motion.div>
       )}
 

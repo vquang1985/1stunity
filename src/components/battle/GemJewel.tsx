@@ -71,39 +71,37 @@ export const GemJewel: React.FC<GemJewelProps> = ({ element, special, fogged = f
   const renderShape = () => {
     switch (element) {
       case 'Fire':
-        // Sculpted 3D Ruby Flame / Cushion Shield
+        // Distinct 3-Tip Blazing Crimson-Orange Flame (clearly different from Heart!)
         return (
           <>
             <defs>
-              <radialGradient id={gradId} cx="35%" cy="28%" r="72%">
-                <stop offset="0%" stopColor="#ffedd5" />
-                <stop offset="22%" stopColor="#fb923c" />
-                <stop offset="62%" stopColor="#dc2626" />
+              <radialGradient id={gradId} cx="45%" cy="38%" r="68%">
+                <stop offset="0%" stopColor="#fef08a" />
+                <stop offset="28%" stopColor="#f97316" />
+                <stop offset="66%" stopColor="#dc2626" />
                 <stop offset="100%" stopColor="#7f1d1d" />
               </radialGradient>
               <linearGradient id={bevelId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#fef08a" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#450a0a" stopOpacity="0.95" />
+                <stop offset="0%" stopColor="#fde047" />
+                <stop offset="100%" stopColor="#450a0a" />
               </linearGradient>
               <clipPath id={clipId}>
-                <path d="M32,6 C45,16 56,26 54,41 C52,52 43,58 32,58 C21,58 12,52 10,41 C8,26 19,16 32,6 Z" />
+                <path d="M32,5 C37,14 44,18 42,27 C47,23 51,18 52,14 C57,24 57,38 51,48 C46,55 39,59 32,59 C24,59 16,54 12,46 C7,36 9,23 16,15 C16,20 18,24 22,26 C20,17 25,10 32,5 Z" />
               </clipPath>
             </defs>
             <path
-              d="M32,6 C45,16 56,26 54,41 C52,52 43,58 32,58 C21,58 12,52 10,41 C8,26 19,16 32,6 Z"
+              d="M32,5 C37,14 44,18 42,27 C47,23 51,18 52,14 C57,24 57,38 51,48 C46,55 39,59 32,59 C24,59 16,54 12,46 C7,36 9,23 16,15 C16,20 18,24 22,26 C20,17 25,10 32,5 Z"
               fill={`url(#${gradId})`}
               stroke={`url(#${bevelId})`}
-              strokeWidth="2.6"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
             />
+            {/* Glowing inner yellow-orange flame core */}
             <path
-              d="M32,14 C40,21 47,29 45,40 C44,47 38,51 32,51 C26,51 20,47 19,40 C17,29 24,21 32,14 Z"
-              fill="none"
-              stroke="#fed7aa"
-              strokeOpacity="0.35"
-              strokeWidth="1.8"
+              d="M32,24 C38,31 42,38 40,46 C38,51 35,53 32,53 C28,53 25,50 24,45 C23,38 27,31 32,24 Z"
+              fill="#fef08a"
+              fillOpacity="0.62"
             />
-            <ellipse cx="24" cy="24" rx="7" ry="4" transform="rotate(-35 24 24)" fill="#ffffff" fillOpacity="0.65" />
-            <ellipse cx="36" cy="49" rx="9" ry="3" fill="#fb923c" fillOpacity="0.55" />
           </>
         );
 
@@ -231,33 +229,35 @@ export const GemJewel: React.FC<GemJewelProps> = ({ element, special, fogged = f
 
       case 'Heart':
       default:
-        // Sculpted 3D Candy-Rose Plump Heart Jewel
+        // Distinct Bright Sakura-Pink Plump Heart with White Healing Cross (+)
         return (
           <>
             <defs>
               <radialGradient id={gradId} cx="34%" cy="28%" r="72%">
-                <stop offset="0%" stopColor="#ffe4e6" />
-                <stop offset="25%" stopColor="#fb7185" />
-                <stop offset="65%" stopColor="#e11d48" />
-                <stop offset="100%" stopColor="#881337" />
+                <stop offset="0%" stopColor="#fdf2f8" />
+                <stop offset="28%" stopColor="#f9a8d4" />
+                <stop offset="68%" stopColor="#ec4899" />
+                <stop offset="100%" stopColor="#9d174d" />
               </radialGradient>
               <linearGradient id={bevelId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#fecdd3" />
-                <stop offset="100%" stopColor="#4c0519" />
+                <stop offset="0%" stopColor="#fce7f3" />
+                <stop offset="100%" stopColor="#831843" />
               </linearGradient>
               <clipPath id={clipId}>
-                <path d="M32,56 C32,56 9,41 9,24 C9,14 16,9 23,9 C28,9 31,12 32,15 C33,12 36,9 41,9 C48,9 55,14 55,24 C55,41 32,56 32,56 Z" />
+                <path d="M32,56 C32,56 8,41 8,24 C8,14 15,9 23,9 C28,9 31,12 32,16 C33,12 36,9 41,9 C49,9 56,14 56,24 C56,41 32,56 32,56 Z" />
               </clipPath>
             </defs>
             <path
-              d="M32,56 C32,56 9,41 9,24 C9,14 16,9 23,9 C28,9 31,12 32,15 C33,12 36,9 41,9 C48,9 55,14 55,24 C55,41 32,56 32,56 Z"
+              d="M32,56 C32,56 8,41 8,24 C8,14 15,9 23,9 C28,9 31,12 32,16 C33,12 36,9 41,9 C49,9 56,14 56,24 C56,41 32,56 32,56 Z"
               fill={`url(#${gradId})`}
               stroke={`url(#${bevelId})`}
               strokeWidth="2.6"
               strokeLinejoin="round"
             />
-            <ellipse cx="21" cy="20" rx="6" ry="3.6" transform="rotate(-25 21 20)" fill="#ffffff" fillOpacity="0.72" />
-            <ellipse cx="42" cy="19" rx="4" ry="2.5" transform="rotate(20 42 19)" fill="#ffffff" fillOpacity="0.42" />
+            <ellipse cx="21" cy="19" rx="6" ry="3.5" transform="rotate(-24 21 19)" fill="#ffffff" fillOpacity="0.72" />
+            {/* Embossed White Healing Cross (+) for instant recognition */}
+            <rect x="29" y="23" width="6" height="18" rx="2.5" fill="#ffffff" fillOpacity="0.92" />
+            <rect x="23" y="29" width="18" height="6" rx="2.5" fill="#ffffff" fillOpacity="0.92" />
           </>
         );
     }
