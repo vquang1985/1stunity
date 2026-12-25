@@ -212,7 +212,7 @@ export function recruitHeroes(
         selectedBranchId: null,
         affinity: 0,
       };
-      if (nextTeam.length < 5) nextTeam.push(picked.id);
+      if (nextTeam.length < 3) nextTeam.push(picked.id);
       pulls.push({
         heroId: picked.id,
         heroName: picked.name,

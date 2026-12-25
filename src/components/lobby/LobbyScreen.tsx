@@ -59,10 +59,10 @@ export const LobbyScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Active Squad Avatar Strip */}
+      {/* Active Squad Avatar Strip (3v3) */}
       <div className="rounded-xl border border-amber-500/30 bg-slate-950/80 p-2.5">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-black text-amber-300">🛡️ Đội Hình Xuất Chiến ({save.teamIds.length}/5)</span>
+          <span className="text-[11px] font-black text-amber-300">🛡️ Đội Hình Xuất Chiến 3v3 ({Math.min(3, save.teamIds.length)}/3)</span>
           <button
             type="button"
             onClick={() => setModal('roster')}
@@ -71,8 +71,8 @@ export const LobbyScreen: React.FC = () => {
             Đổi đội hình →
           </button>
         </div>
-        <div className="grid grid-cols-5 gap-1.5">
-          {Array.from({ length: 5 }, (_, idx) => {
+        <div className="grid grid-cols-3 gap-2">
+          {Array.from({ length: 3 }, (_, idx) => {
             const id = save.teamIds[idx];
             const hero = id ? HERO_MAP[id] : undefined;
             const inst = id ? save.heroes[id] : undefined;
@@ -81,11 +81,14 @@ export const LobbyScreen: React.FC = () => {
                 key={id}
                 type="button"
                 onClick={() => setModal('roster')}
-                className="flex flex-col items-center"
+                className="flex flex-col items-center rounded-xl border border-amber-500/25 bg-slate-900/70 p-1.5"
               >
-                <HeroAvatar hero={hero} rarity={inst.stars} size="sm" showBadges className="w-full aspect-square h-auto" />
-                <span className="mt-0.5 text-[9px] font-bold text-amber-100 truncate w-full text-center">
+                <HeroAvatar hero={hero} rarity={inst.stars} size="md" showBadges />
+                <span className="mt-1 text-[10px] font-extrabold text-amber-100 truncate w-full text-center">
                   {hero.name}
+                </span>
+                <span className="text-[9px] text-sky-300 truncate w-full text-center">
+                  {hero.activeSkill.name}
                 </span>
               </button>
             ) : (
@@ -93,9 +96,9 @@ export const LobbyScreen: React.FC = () => {
                 key={`empty-${idx}`}
                 type="button"
                 onClick={() => setModal('roster')}
-                className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-900/50 aspect-square text-[10px] text-slate-500 font-bold"
+                className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-900/50 min-h-[84px] text-[10px] text-slate-500 font-bold"
               >
-                + Trống
+                + Chọn tướng
               </button>
             );
           })}

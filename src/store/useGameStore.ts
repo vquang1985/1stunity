@@ -10,6 +10,7 @@ import {
   computeHeroRuntime,
   executeEnemyTurn,
   executeHeroSkill,
+  executeSingleEnemyStrike,
   resolveMatchCombat,
 } from '../core/combatEngine';
 import {
@@ -46,6 +47,9 @@ function loadSaveFromStorage(): SaveStateData {
     if (!raw) return createDefaultSaveState();
     const parsed = JSON.parse(raw) as SaveStateData;
     if (!parsed || !parsed.heroes || !parsed.resources) return createDefaultSaveState();
+    if (Array.isArray(parsed.teamIds) && parsed.teamIds.length > 3) {
+      parsed.teamIds = parsed.teamIds.slice(0, 3);
+    }
     soundSynth.enabled = parsed.soundEnabled ?? true;
     return parsed;
   } catch {
@@ -118,6 +122,7 @@ export interface GameStoreState {
   enterLobby: () => void;
   attemptSwap: (a: Coord, b: Coord) => Promise<void>;
   castHeroSkill: (heroId: string) => void;
+  tickRealTimeEnemies: (deltaSec: number) => void;
 
   // Dialogue Actions
   openDialogue: (sceneId: string) => void;
@@ -137,7 +142,7 @@ export interface GameStoreState {
 }
 
 function buildStageBattleState(stage: StageConfig, save: SaveStateData) {
-  const teamHeroIds = save.teamIds.length > 0 ? save.teamIds.slice(0, 5) : Object.keys(save.heroes).slice(0, 5);
+  const teamHeroIds = save.teamIds.length > 0 ? save.teamIds.slice(0, 3) : Object.keys(save.heroes).slice(0, 3);
   const heroes: HeroRuntimeState[] = teamHeroIds
     .map((id) => {
       const data = HERO_MAP[id];
@@ -148,7 +153,7 @@ function buildStageBattleState(stage: StageConfig, save: SaveStateData) {
     .filter((x): x is HeroRuntimeState => x !== null);
 
   const teamMaxHp = Math.max(1000, heroes.reduce((sum, h) => sum + h.maxHp, 0));
-  const enemies: EnemyRuntimeState[] = stage.enemies.map((cfg) => ({
+  const enemies: EnemyRuntimeState[] = stage.enemies.slice(0, 3).map((cfg, idx) => ({
     config: cfg,
     currentHp: cfg.maxHp,
     turnsUntilAttack: cfg.attackInterval,
@@ -157,6 +162,8 @@ function buildStageBattleState(stage: StageConfig, save: SaveStateData) {
     burnTurns: 0,
     burnDamage: 0,
     charmTurns: 0,
+    atbProgress: idx * 14,
+    atbSpeed: cfg.attackInterval <= 2 ? 12.5 : 9.5,
   }));
 
   const board = createInitialBoard(stage);
@@ -390,7 +397,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           selectedBranchId: null,
           affinity: 0,
         };
-        if (nextTeam.length < 5) nextTeam.push(heroId);
+        if (nextTeam.length < 3) nextTeam.push(heroId);
         msg = `🎉 Chiêu mộ thành công danh tướng ${data.name} (${data.baseRarity}★)!`;
       }
 
@@ -438,12 +445,42 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     });
     await sleep(230);
 
-    // Invalid swap: smoothly glide both tiles BACK to their original slots!
+    // Invalid swap: smoothly glide both tiles BACK and trigger immediate enemy counter-attack!
     if (!result.valid) {
       soundSynth.playInvalidSwap();
       set({ board: originalBoard, invalidSwapCoords: [a, b] });
-      await sleep(260);
-      set({ invalidSwapCoords: [], isBusy: false });
+      await sleep(240);
+
+      const cur = get();
+      const counter = executeSingleEnemyStrike(
+        null,
+        cur.heroes,
+        cur.enemies,
+        cur.teamShield,
+        'counter'
+      );
+      if (counter.teamHp < cur.teamHp) {
+        soundSynth.playHit();
+      }
+
+      const defeated = counter.teamHp <= 0;
+      set((prev) => ({
+        heroes: counter.heroes,
+        enemies: counter.enemies,
+        teamHp: counter.teamHp,
+        teamShield: counter.teamShield,
+        floatingDamages: counter.floatingDamages,
+        combatLogs: [...prev.combatLogs, ...counter.logs].slice(-5),
+        activeVfx: counter.floatingDamages.length > 0 ? 'ScreenShake' : '',
+        invalidSwapCoords: [],
+        isBusy: false,
+        battleOutcome: defeated ? 'defeat' : prev.battleOutcome,
+        boardPaused: defeated ? true : prev.boardPaused,
+      }));
+      if (counter.floatingDamages.length > 0) {
+        await sleep(320);
+        set({ activeVfx: '' });
+      }
       return;
     }
 
@@ -503,10 +540,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         step,
         curHeroes,
         curEnemies,
-        curTeamHp,
-        state.teamMaxHp,
         curShield,
-        state.weather
+        state.weather,
+        result.wasSpecialCombo && step.comboStep === 1
       );
 
       curHeroes = combat.heroes;
@@ -537,7 +573,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         comboCount: step.comboStep,
         floatingDamages: combat.floatingDamages,
         boardEffects: [burst],
-        activeVfx: tier === 5 ? 'ScreenShake' : '',
+        activeVfx: tier === 5 || combat.wasAoe ? 'ScreenShake' : '',
         combatLogs: [...prev.combatLogs, ...combat.logs].slice(-5),
         ch1MidDialogueTriggered: triggeredCh1Mid,
       }));
@@ -586,7 +622,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       get().board,
       curHeroes,
       curEnemies,
-      curTeamHp,
       curShield,
       get().weather,
       maxCombo
@@ -598,6 +633,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     set((prev) => ({
       board: enemyRes.board,
+      heroes: enemyRes.heroes,
       enemies: enemyRes.enemies,
       teamHp: enemyRes.teamHp,
       teamShield: enemyRes.teamShield,
@@ -616,7 +652,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         boardPaused: true,
         combatLogs: [
           ...get().combatLogs,
-          nextTurnsLeft <= 0 ? '⏳ Hết lượt xuất chiến! Thất bại!' : '💀 Đội hình đã gục ngã!',
+          nextTurnsLeft <= 0 ? '⏳ Hết lượt xuất chiến! Thất bại!' : '💀 Toàn bộ 3 tướng đã gục ngã!',
         ].slice(-5),
       });
     }
@@ -627,8 +663,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (state.isBusy || state.boardPaused || state.battleOutcome !== 'none') return;
 
     const hero = state.heroes.find((h) => h.heroId === heroId);
-    if (!hero || hero.currentMana < hero.maxMana) {
-      set({ toastMessage: `${hero?.data.name ?? 'Tướng'} chưa đủ Nộ Khí!` });
+    if (!hero || hero.currentHp <= 0) {
+      set({ toastMessage: `${hero?.data.name ?? 'Tướng'} đã gục ngã!` });
+      return;
+    }
+    if (hero.currentMana < hero.maxMana) {
+      set({ toastMessage: `${hero.data.name} chưa đủ Nộ Khí!` });
       return;
     }
 
@@ -638,8 +678,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       state.board,
       state.heroes,
       state.enemies,
-      state.teamHp,
-      state.teamMaxHp,
       state.weather
     );
 
@@ -664,6 +702,64 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         set({ activeDialogue: dlg, dialogueLineIndex: 0, boardPaused: true });
       }
     }
+  },
+
+  tickRealTimeEnemies: (deltaSec) => {
+    const state = get();
+    if (
+      state.screen !== 'battle' ||
+      state.isBusy ||
+      state.boardPaused ||
+      state.activeDialogue !== null ||
+      state.battleOutcome !== 'none'
+    ) {
+      return;
+    }
+
+    let readyEnemyId: string | null = null;
+    const nextEnemies = state.enemies.map((e) => {
+      if (e.currentHp <= 0 || e.charmTurns > 0) return e;
+      const nextAtb = Math.min(100, e.atbProgress + e.atbSpeed * deltaSec);
+      if (nextAtb >= 100 && !readyEnemyId) {
+        readyEnemyId = e.config.id;
+      }
+      return { ...e, atbProgress: nextAtb };
+    });
+
+    if (!readyEnemyId) {
+      set({ enemies: nextEnemies });
+      return;
+    }
+
+    const strike = executeSingleEnemyStrike(
+      readyEnemyId,
+      state.heroes,
+      nextEnemies,
+      state.teamShield,
+      'realtime'
+    );
+    if (strike.teamHp < state.teamHp) {
+      soundSynth.playHit();
+    }
+
+    const defeated = strike.teamHp <= 0;
+    set((prev) => ({
+      heroes: strike.heroes,
+      enemies: strike.enemies,
+      teamHp: strike.teamHp,
+      teamShield: strike.teamShield,
+      floatingDamages: strike.floatingDamages,
+      combatLogs: [...prev.combatLogs, ...strike.logs].slice(-5),
+      activeVfx: 'ScreenShake',
+      battleOutcome: defeated ? 'defeat' : prev.battleOutcome,
+      boardPaused: defeated ? true : prev.boardPaused,
+    }));
+
+    setTimeout(() => {
+      if (get().activeVfx === 'ScreenShake') {
+        set({ activeVfx: '' });
+      }
+    }, 320);
   },
 
   doLevelUp: (heroId, levels = 1) => {
@@ -733,8 +829,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
       nextTeam = cur.teamIds.filter((id) => id !== heroId);
     } else {
-      if (cur.teamIds.length >= 5) {
-        set({ toastMessage: 'Đội hình đã đủ 5 tướng — hãy bỏ bớt 1 tướng trước!' });
+      if (cur.teamIds.length >= 3) {
+        set({ toastMessage: 'Đội hình 3v3 đã đủ 3 tướng — hãy bỏ bớt 1 tướng trước!' });
         return;
       }
       nextTeam = [...cur.teamIds, heroId];

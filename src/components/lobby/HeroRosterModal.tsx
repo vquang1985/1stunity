@@ -48,7 +48,7 @@ export const HeroRosterModal: React.FC<HeroRosterModalProps> = ({ onClose }) => 
           <div>
             <h2 className="text-base font-black text-amber-300">⚔️ Đồ Giám & Danh Tướng</h2>
             <p className="text-[10px] text-slate-400">
-              Sở hữu: {Object.keys(save.heroes).length}/{HEROES.length} danh tướng · Đội hình: {save.teamIds.length}/5
+              Sở hữu: {Object.keys(save.heroes).length}/{HEROES.length} danh tướng · Đội hình 3v3: {Math.min(3, save.teamIds.length)}/3
             </p>
           </div>
           <button

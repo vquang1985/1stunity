@@ -117,6 +117,7 @@ export interface HeroRuntimeState {
   int: number;
   def: number;
   maxHp: number;
+  currentHp: number;
   maxMana: number;
   currentMana: number;
   activeBranch: ClassBranch | null;
@@ -142,6 +143,8 @@ export interface EnemyRuntimeState {
   currentHp: number;
   turnsUntilAttack: number;
   turnsElapsed: number;
+  atbProgress: number; // 0..100 real-time attack gauge
+  atbSpeed: number; // % per second
   halfHpTriggered: boolean;
   burnTurns: number;
   burnDamage: number;

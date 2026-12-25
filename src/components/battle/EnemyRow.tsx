@@ -17,11 +17,13 @@ export const EnemyRow: React.FC<EnemyRowProps> = ({ enemies, floatingDamages }) 
         const meta = ELEMENT_META[enemy.config.element];
         const enemyFloats = floatingDamages.filter((f) => f.targetEnemyId === enemy.config.id);
         const dead = enemy.currentHp <= 0;
-        const imminentAttack = !dead && enemy.turnsUntilAttack <= 1 && enemy.charmTurns <= 0;
+        const atbPct = Math.max(0, Math.min(100, Math.round(enemy.atbProgress)));
+        const imminentAttack = !dead && (enemy.turnsUntilAttack <= 1 || atbPct >= 75) && enemy.charmTurns <= 0;
 
         return (
           <div
             key={enemy.config.id}
+            data-testid={`enemy-card-${enemy.config.id}`}
             className={`relative rounded-xl border p-1.5 shadow-lg transition-all ${
               dead
                 ? 'opacity-35 bg-slate-900 border-slate-800'
@@ -73,6 +75,27 @@ export const EnemyRow: React.FC<EnemyRowProps> = ({ enemies, floatingDamages }) 
                 style={{ width: `${hpPct}%` }}
               />
             </div>
+
+            {/* Real-time ATB Attack Bar */}
+            {!dead && (
+              <div className="mt-1 flex items-center gap-1">
+                <span className="text-[8px] font-black text-amber-300 shrink-0">⏱️</span>
+                <div className="flex-1 h-1.5 rounded-full bg-slate-900 overflow-hidden border border-slate-700/80">
+                  <div
+                    data-testid={`enemy-atb-${enemy.config.id}`}
+                    className={`h-full transition-all duration-100 ${
+                      atbPct >= 75
+                        ? 'bg-gradient-to-r from-orange-500 to-red-500'
+                        : 'bg-gradient-to-r from-amber-500 to-yellow-300'
+                    }`}
+                    style={{ width: `${atbPct}%` }}
+                  />
+                </div>
+                <span className="text-[8px] font-bold text-slate-300 w-6 text-right shrink-0">
+                  {atbPct}%
+                </span>
+              </div>
+            )}
 
             <div className="mt-0.5 flex items-center justify-between text-[9px] text-slate-300 font-semibold">
               <span className={meta.text}>{meta.label}</span>

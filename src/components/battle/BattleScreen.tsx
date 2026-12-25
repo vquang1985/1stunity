@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ArrowLeft, Flame, RotateCcw, Shield } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
 import { EnemyRow } from './EnemyRow';
@@ -30,9 +30,18 @@ export const BattleScreen: React.FC = () => {
     activeVfx,
     attemptSwap,
     castHeroSkill,
+    tickRealTimeEnemies,
     startCampaignStage,
     enterLobby,
   } = useGameStore();
+
+  // Địch tấn công theo thời gian thực (ATB Gauge) khi bàn cờ đang hoạt động
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      tickRealTimeEnemies(0.1);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [tickRealTimeEnemies]);
 
   if (!activeStage) return null;
 
@@ -58,7 +67,7 @@ export const BattleScreen: React.FC = () => {
 
         <div className="text-center min-w-0 flex-1">
           <div className="text-xs font-extrabold text-amber-300 truncate">{activeStage.name}</div>
-          <div className="flex items-center justify-center gap-2 mt-0.5">
+          <div className="flex items-center justify-center gap-1.5 mt-0.5 flex-wrap">
             <span
               data-testid="turns-left-badge"
               className={`rounded-full px-2 py-0.2 text-[10px] font-black border ${
@@ -68,6 +77,9 @@ export const BattleScreen: React.FC = () => {
               }`}
             >
               ⏳ Còn {turnsLeft} lượt
+            </span>
+            <span className="rounded-full bg-amber-950/80 border border-amber-400/40 px-1.5 text-[9px] font-bold text-amber-200">
+              3v3 · ≥5 Ngọc AOE
             </span>
             {weather === 'SoutheastWind' && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-orange-300">
@@ -91,16 +103,16 @@ export const BattleScreen: React.FC = () => {
       <div className="rounded-xl bg-slate-950/55 border border-amber-500/20 p-2 flex flex-col gap-1.5">
         <EnemyRow enemies={enemies} floatingDamages={floatingDamages} />
 
-        {/* Team HP & Shield */}
+        {/* Total Squad HP & Shield Summary */}
         <div className="flex items-center gap-2">
-          <div className="flex-1 h-3.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+          <div className="flex-1 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
             <div
               className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-300"
               style={{ width: `${hpPct}%` }}
             />
           </div>
-          <span className="text-[11px] font-bold text-emerald-300 shrink-0">
-            HP {teamHp}/{teamMaxHp}
+          <span className="text-[10px] font-bold text-emerald-300 shrink-0">
+            Tổng HP {teamHp}/{teamMaxHp}
           </span>
           {teamShield > 0 && (
             <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-cyan-300 shrink-0">
@@ -109,14 +121,18 @@ export const BattleScreen: React.FC = () => {
           )}
         </div>
 
-        <div className="text-[11px] text-amber-100/90 bg-slate-900/80 rounded-lg px-2 py-1 truncate border border-slate-800">
+        <div
+          data-testid="combat-log-bar"
+          className="text-[11px] text-amber-100/90 bg-slate-900/80 rounded-lg px-2 py-1 truncate border border-slate-800"
+        >
           {lastLog}
         </div>
       </div>
 
-      {/* Hero Skill Bar */}
+      {/* Hero Skill Bar (3v3 Individual HP + Mana) */}
       <HeroSkillBar
         heroes={heroes}
+        floatingDamages={floatingDamages}
         highlightedHeroId={highlightedSkillHeroId}
         disabled={isBusy || boardPaused || battleOutcome !== 'none'}
         onCastSkill={castHeroSkill}

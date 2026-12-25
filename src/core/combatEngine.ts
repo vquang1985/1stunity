@@ -42,6 +42,7 @@ export function computeHeroRuntime(data: HeroData, instance: HeroInstance): Hero
 
   // 4★ tự động giảm MaxMana đi 2 viên
   const manaDiscount = instance.stars >= 4 ? 2 : 0;
+  const maxHp = Math.round(data.baseHp * levelFactor * starFactor * (1 + hpPct));
 
   return {
     heroId: data.id,
@@ -50,7 +51,8 @@ export function computeHeroRuntime(data: HeroData, instance: HeroInstance): Hero
     atk: Math.round(data.baseAtk * levelFactor * starFactor * (1 + atkPct)),
     int: Math.round(data.baseInt * levelFactor * starFactor * (1 + intPct)),
     def: Math.round(data.baseDef * levelFactor * starFactor * (1 + defPct)),
-    maxHp: Math.round(data.baseHp * levelFactor * starFactor * (1 + hpPct)),
+    maxHp,
+    currentHp: maxHp,
     maxMana: Math.max(3, data.baseMaxMana - manaDiscount),
     currentMana: 0,
     activeBranch,
@@ -76,7 +78,7 @@ export function calculateTileDamage(params: {
     elementFactor += 0.15;
   }
   const weatherFactor = getWeatherMultiplier(params.attackerElement, params.weather);
-  const colScale = Math.max(0.5, params.gemCountInCol / 3);
+  const colScale = Math.max(0.55, params.gemCountInCol / 3);
 
   const raw =
     params.heroAtk * baseGemFactor * comboFactor * elementFactor * weatherFactor * colScale -
@@ -85,11 +87,28 @@ export function calculateTileDamage(params: {
   return { damage: Math.max(1, Math.round(raw)), elementFactor };
 }
 
-export function enemyOccupiesCol(enemy: EnemyRuntimeState, col: number): boolean {
-  const half = Math.floor(enemy.config.colWidth / 2);
-  const minCol = enemy.config.centerCol - half;
-  const maxCol = minCol + enemy.config.colWidth - 1;
-  return col >= minCol && col <= maxCol;
+export function applyDamageToRandomHero(
+  heroes: HeroRuntimeState[],
+  rawDamage: number,
+  teamShieldIn: number,
+  labelPrefix: string,
+  rng: () => number = Math.random
+): { heroes: HeroRuntimeState[]; teamShield: number; hitHeroName: string | null; netDamage: number; floatDmg: FloatingDamage | null } {
+  const alive = heroes.filter((h) => h.currentHp > 0);
+  if (alive.length === 0) {
+    return { heroes, teamShield: teamShieldIn, hitHeroName: null, netDamage: 0, floatDmg: null };
+  }
+
+  const target = alive[Math.floor(rng() * alive.length)];
+  const reduced = Math.max(30, Math.round(rawDamage - target.def * 0.3));
+  const absorbed = Math.min(teamShieldIn, reduced);
+  const teamShield = teamShieldIn - absorbed;
+  const netDamage = reduced - absorbed;
+
+  target.currentHp = Math.max(0, target.currentHp - netDamage);
+  const floatDmg = mkFloat(`HERO:${target.heroId}`, `-${netDamage}${labelPrefix}`, 'text-red-400');
+
+  return { heroes, teamShield, hitHeroName: target.data.name, netDamage, floatDmg };
 }
 
 export interface MatchCombatOutcome {
@@ -101,100 +120,107 @@ export interface MatchCombatOutcome {
   floatingDamages: FloatingDamage[];
   newlyFullManaHeroIds: string[];
   bossHalfHpTriggeredIds: string[];
+  wasAoe: boolean;
 }
 
 export function resolveMatchCombat(
   step: MatchStepResult,
   heroesIn: HeroRuntimeState[],
   enemiesIn: EnemyRuntimeState[],
-  teamHpIn: number,
-  teamMaxHp: number,
   teamShieldIn: number,
-  weather: WeatherType
+  weather: WeatherType,
+  wasSpecialCombo = false,
+  rng: () => number = Math.random
 ): MatchCombatOutcome {
   const heroes = heroesIn.map((h) => ({ ...h }));
   const enemies = enemiesIn.map((e) => ({ ...e }));
-  let teamHp = teamHpIn;
   let teamShield = teamShieldIn;
   const logs: string[] = [];
   const floatingDamages: FloatingDamage[] = [];
   const newlyFullManaHeroIds: string[] = [];
   const bossHalfHpTriggeredIds: string[] = [];
 
+  const aliveHeroes = heroes.filter((h) => h.currentHp > 0);
+
   // Hổ Vệ Tướng: tạo Khiên khi phá chướng ngại vật
   if (step.obstaclesBroken > 0) {
-    const hasHoVe = heroes.some((h) => h.activeBranch?.passiveKey === 'ObstacleShield');
+    const hasHoVe = aliveHeroes.some((h) => h.activeBranch?.passiveKey === 'ObstacleShield');
     if (hasHoVe) {
       const shieldGain = step.obstaclesBroken * 90;
       teamShield += shieldGain;
-      logs.push(`Hổ Vệ Tướng tạo +${shieldGain} Khiên khi phá chướng ngại vật!`);
+      logs.push(`🛡️ Hổ Vệ Tướng tạo +${shieldGain} Khiên khi phá chướng ngại!`);
     }
   }
 
-  // Hồi máu từ ngọc Tâm (Heart)
+  // Ngọc Tâm (Heart): hồi máu cho từng tướng còn sống
   const heartCount = step.clearedByElement.Heart ?? 0;
-  if (heartCount > 0) {
+  if (heartCount > 0 && aliveHeroes.length > 0) {
     const comboFactor = 1 + Math.max(0, step.comboStep - 1) * 0.15;
-    const hasDieuThuyen = heroes.some((h) => h.heroId === 'dieu_thuyen' && h.instance.stars >= 3);
-    const heal = Math.round(heartCount * 68 * comboFactor * (hasDieuThuyen ? 1.2 : 1.0));
-    teamHp = Math.min(teamMaxHp, teamHp + heal);
-    logs.push(`Ăn ${heartCount} ngọc Tâm → Hồi +${heal} HP!`);
-    floatingDamages.push(mkFloat('TEAM', `+${heal} HP`, 'text-emerald-300'));
+    const hasDieuThuyen = aliveHeroes.some((h) => h.heroId === 'dieu_thuyen' && h.instance.stars >= 3);
+    const healPerHero = Math.round(heartCount * 52 * comboFactor * (hasDieuThuyen ? 1.2 : 1.0));
+    for (const h of aliveHeroes) {
+      h.currentHp = Math.min(h.maxHp, h.currentHp + healPerHero);
+      floatingDamages.push(mkFloat(`HERO:${h.heroId}`, `+${healPerHero} HP`, 'text-emerald-300'));
+    }
+    logs.push(`💖 Ăn ${heartCount} ngọc Tâm → Hồi +${healPerHero} HP cho mỗi tướng!`);
   }
 
-  // Sát thương theo cột dọc + nạp Nộ (Ghost Tile x2 Nộ)
-  for (const [colStr, elemMap] of Object.entries(step.clearedByColAndElement)) {
-    const col = Number(colStr);
-    for (const [elKey, count] of Object.entries(elemMap)) {
-      const elem = elKey as ElementType;
-      if (!count || elem === 'Heart' || elem === 'None') continue;
+  // Xếp từ 5 quân cờ trở lên (hoặc Special Combo) -> AOE toàn bộ địch; dưới 5 -> đánh 1 địch ngẫu nhiên!
+  const isAoeAttack = wasSpecialCombo || step.largestGroupSize >= 5 || step.clearedCells.length >= 5;
 
-      const attacker = heroes.find((h) => h.data.element === elem) ?? heroes[0];
-      if (!attacker) continue;
+  for (const [elKey, count] of Object.entries(step.clearedByElement)) {
+    const elem = elKey as ElementType;
+    if (!count || elem === 'Heart' || elem === 'None') continue;
 
-      const directTarget = enemies.find((e) => e.currentHp > 0 && enemyOccupiesCol(e, col));
-      const isGhost = !directTarget;
-      const target =
-        directTarget ??
-        enemies
-          .filter((e) => e.currentHp > 0)
-          .sort((a, b) => Math.abs(a.config.centerCol - col) - Math.abs(b.config.centerCol - col))[0];
+    // Chọn tướng tấn công cùng hệ (hoặc tướng còn sống mạnh nhất)
+    const attacker =
+      aliveHeroes.find((h) => h.data.element === elem) ??
+      aliveHeroes[0];
+    if (!attacker) continue;
 
-      const wasFull = attacker.currentMana >= attacker.maxMana;
-      const manaGain = isGhost ? count * 2 : count;
-      attacker.currentMana = Math.min(attacker.maxMana, attacker.currentMana + manaGain);
-      if (!wasFull && attacker.currentMana >= attacker.maxMana) {
-        newlyFullManaHeroIds.push(attacker.heroId);
-      }
+    // Nạp Nộ cho tướng hệ tương ứng (nếu còn sống)
+    const wasFull = attacker.currentMana >= attacker.maxMana;
+    attacker.currentMana = Math.min(attacker.maxMana, attacker.currentMana + count);
+    if (!wasFull && attacker.currentMana >= attacker.maxMana) {
+      newlyFullManaHeroIds.push(attacker.heroId);
+    }
 
-      if (target) {
-        const { damage, elementFactor } = calculateTileDamage({
-          heroAtk: attacker.atk,
-          heroStars: attacker.instance.stars,
-          gemCountInCol: count,
-          largestGroupSize: step.largestGroupSize,
-          comboStep: step.comboStep,
-          attackerElement: elem,
-          defenderElement: target.config.element,
-          enemyDef: target.config.def,
-          weather,
-        });
+    const aliveEnemies = enemies.filter((e) => e.currentHp > 0);
+    if (aliveEnemies.length === 0) continue;
 
-        target.currentHp = Math.max(0, target.currentHp - damage);
-        const tag = elementFactor > 1.05 ? ' KHẮC HỆ!' : elementFactor < 0.95 ? ' (Kháng)' : '';
-        floatingDamages.push(
-          mkFloat(
-            target.config.id,
-            `-${damage}${tag}`,
-            elementFactor > 1.05 ? 'text-amber-300' : 'text-white'
-          )
-        );
-        logs.push(
-          `${attacker.data.name} bắn cột ${col + 1} → ${target.config.name} -${damage}${tag}${
-            isGhost ? ' [Ghost x2 Nộ]' : ''
-          }`
-        );
-      }
+    const targets = isAoeAttack
+      ? aliveEnemies
+      : [aliveEnemies[Math.floor(rng() * aliveEnemies.length)]];
+
+    for (const target of targets) {
+      const { damage, elementFactor } = calculateTileDamage({
+        heroAtk: attacker.atk,
+        heroStars: attacker.instance.stars,
+        gemCountInCol: isAoeAttack ? Math.max(3, Math.round(count * 0.85)) : count,
+        largestGroupSize: step.largestGroupSize,
+        comboStep: step.comboStep,
+        attackerElement: elem,
+        defenderElement: target.config.element,
+        enemyDef: target.config.def,
+        weather,
+      });
+
+      target.currentHp = Math.max(0, target.currentHp - damage);
+      const aoeTag = isAoeAttack ? ' AOE!' : '';
+      const advTag = elementFactor > 1.05 ? ' KHẮC HỆ!' : elementFactor < 0.95 ? ' (Kháng)' : '';
+      floatingDamages.push(
+        mkFloat(
+          target.config.id,
+          `-${damage}${aoeTag}${advTag}`,
+          isAoeAttack ? 'text-amber-300' : elementFactor > 1.05 ? 'text-yellow-200' : 'text-white'
+        )
+      );
+    }
+
+    if (isAoeAttack) {
+      logs.push(`⚡ ${attacker.data.name} (≥5 ngọc) tung đòn AOE đánh toàn bộ ${targets.length} tướng địch!`);
+    } else {
+      logs.push(`⚔️ ${attacker.data.name} đánh trúng ${targets[0].config.name}!`);
     }
   }
 
@@ -205,6 +231,8 @@ export function resolveMatchCombat(
     }
   }
 
+  const teamHp = heroes.reduce((sum, h) => sum + h.currentHp, 0);
+
   return {
     heroes,
     enemies,
@@ -214,6 +242,80 @@ export function resolveMatchCombat(
     floatingDamages,
     newlyFullManaHeroIds,
     bossHalfHpTriggeredIds,
+    wasAoe: isAoeAttack,
+  };
+}
+
+export interface EnemyStrikeOutcome {
+  heroes: HeroRuntimeState[];
+  enemies: EnemyRuntimeState[];
+  teamHp: number;
+  teamShield: number;
+  logs: string[];
+  floatingDamages: FloatingDamage[];
+}
+
+export function executeSingleEnemyStrike(
+  attackerEnemyId: string | null,
+  heroesIn: HeroRuntimeState[],
+  enemiesIn: EnemyRuntimeState[],
+  teamShieldIn: number,
+  reason: 'counter' | 'realtime',
+  rng: () => number = Math.random
+): EnemyStrikeOutcome {
+  const heroes = heroesIn.map((h) => ({ ...h }));
+  const enemies = enemiesIn.map((e) => ({ ...e }));
+  const logs: string[] = [];
+  const floatingDamages: FloatingDamage[] = [];
+
+  const aliveEnemies = enemies.filter((e) => e.currentHp > 0 && e.charmTurns <= 0);
+  if (aliveEnemies.length === 0) {
+    return {
+      heroes,
+      enemies,
+      teamHp: heroes.reduce((s, h) => s + h.currentHp, 0),
+      teamShield: teamShieldIn,
+      logs,
+      floatingDamages,
+    };
+  }
+
+  const attacker =
+    (attackerEnemyId ? aliveEnemies.find((e) => e.config.id === attackerEnemyId) : undefined) ??
+    aliveEnemies[Math.floor(rng() * aliveEnemies.length)];
+
+  const enrage = attacker.config.isBoss && attacker.halfHpTriggered ? 1.25 : 1.0;
+  const scale = reason === 'counter' ? 0.85 : 1.0;
+  const rawDmg = Math.round(attacker.config.atk * enrage * scale);
+
+  const strike = applyDamageToRandomHero(
+    heroes,
+    rawDmg,
+    teamShieldIn,
+    reason === 'counter' ? ' PHẢN ĐÒN!' : ' ĐÁNH NHANH!',
+    rng
+  );
+
+  if (strike.floatDmg) floatingDamages.push(strike.floatDmg);
+  if (strike.hitHeroName) {
+    logs.push(
+      reason === 'counter'
+        ? `⚠️ Xếp sai cờ! ${attacker.config.name} lập tức đánh ${strike.hitHeroName} -${strike.netDamage} HP!`
+        : `⏱️ ${attacker.config.name} đầy thanh thời gian, tập kích ${strike.hitHeroName} -${strike.netDamage} HP!`
+    );
+  }
+
+  if (reason === 'realtime') {
+    attacker.atbProgress = 0;
+  }
+
+  return {
+    heroes: strike.heroes,
+    enemies,
+    teamHp: strike.heroes.reduce((s, h) => s + h.currentHp, 0),
+    teamShield: strike.teamShield,
+    logs,
+    floatingDamages,
   };
 }
 
@@ -232,21 +334,26 @@ export function executeHeroSkill(
   boardIn: TileData[][],
   heroesIn: HeroRuntimeState[],
   enemiesIn: EnemyRuntimeState[],
-  teamHpIn: number,
-  teamMaxHp: number,
   weather: WeatherType
 ): SkillExecutionResult {
   let board = boardIn;
   const heroes = heroesIn.map((h) => ({ ...h }));
   const enemies = enemiesIn.map((e) => ({ ...e }));
-  let teamHp = teamHpIn;
   const logs: string[] = [];
   const floatingDamages: FloatingDamage[] = [];
   const bossHalfHpTriggeredIds: string[] = [];
 
   const caster = heroes.find((h) => h.heroId === heroId);
-  if (!caster || caster.currentMana < caster.maxMana) {
-    return { board, heroes, enemies, teamHp, logs, floatingDamages, bossHalfHpTriggeredIds };
+  if (!caster || caster.currentHp <= 0 || caster.currentMana < caster.maxMana) {
+    return {
+      board,
+      heroes,
+      enemies,
+      teamHp: heroes.reduce((s, h) => s + h.currentHp, 0),
+      logs,
+      floatingDamages,
+      bossHalfHpTriggeredIds,
+    };
   }
 
   caster.currentMana = 0;
@@ -261,7 +368,7 @@ export function executeHeroSkill(
       board = conv.board;
       if (firstEnemy) {
         const mult = getElementMultiplier('Water', firstEnemy.config.element);
-        const dmg = Math.max(20, Math.round(caster.atk * 2.2 * mult - firstEnemy.config.def * 0.5));
+        const dmg = Math.max(25, Math.round(caster.atk * 2.2 * mult - firstEnemy.config.def * 0.5));
         firstEnemy.currentHp = Math.max(0, firstEnemy.currentHp - dmg);
         floatingDamages.push(mkFloat(firstEnemy.config.id, `-${dmg} THỦY!`, 'text-sky-300'));
         logs.push(`Đổi ${conv.converted} ngọc sang Thủy & gây ${dmg} sát thương lên ${firstEnemy.config.name}!`);
@@ -282,7 +389,7 @@ export function executeHeroSkill(
         const mult = getElementMultiplier('Dark', e.config.element);
         const dmg = Math.max(30, Math.round((caster.atk * 1.9 + bonus) * mult - e.config.def * 0.5));
         e.currentHp = Math.max(0, e.currentHp - dmg);
-        floatingDamages.push(mkFloat(e.config.id, `-${dmg} ÁM!`, 'text-purple-300'));
+        floatingDamages.push(mkFloat(e.config.id, `-${dmg} AOE ÁM!`, 'text-purple-300'));
       }
       logs.push(`Kích nổ ${det.step.clearedCells.length} ngọc Ám, càn quét toàn bộ địch!`);
       break;
@@ -301,27 +408,30 @@ export function executeHeroSkill(
     case 'DieuThuyen': {
       let lightCount = 0;
       board.forEach((row) => row.forEach((t) => { if (t.gem === 'Light') lightCount++; }));
-      const heal = Math.round(caster.int * 1.8 + lightCount * 42);
-      teamHp = Math.min(teamMaxHp, teamHp + heal);
-      floatingDamages.push(mkFloat('TEAM', `+${heal} HP`, 'text-amber-200'));
+      const healEach = Math.round(caster.int * 1.2 + lightCount * 28);
+      for (const h of heroes) {
+        if (h.currentHp > 0) {
+          h.currentHp = Math.min(h.maxHp, h.currentHp + healEach);
+          floatingDamages.push(mkFloat(`HERO:${h.heroId}`, `+${healEach} HP`, 'text-amber-200'));
+        }
+      }
       if (firstEnemy) {
         firstEnemy.charmTurns = Math.max(firstEnemy.charmTurns, 1);
+        firstEnemy.atbProgress = 0;
       }
-      logs.push(`Hồi +${heal} HP theo ${lightCount} ngọc Quang & Mê Hoặc địch 1 lượt!`);
+      logs.push(`Hồi +${healEach} HP mỗi tướng & Mê Hoặc (reset ATB) ${firstEnemy?.config.name ?? 'địch'}!`);
       break;
     }
   }
 
-  // 5★ cường hóa tạo thêm ngọc đặc biệt / Nhánh Thiên Sư tạo thêm Bom
   if (caster.activeBranch?.passiveKey === 'ExtraBomb') {
     board = spawnSpecialGem(board, 'Bomb3x3', caster.data.element);
     logs.push(`[Thiên Sư] Tạo thêm 1 Bom 3x3 trên bàn cờ!`);
   }
 
-  // Nhánh Quốc Sĩ chia sẻ 20% Nộ Khí cho đồng minh
   if (caster.activeBranch?.passiveKey === 'ShareMana20') {
     for (const ally of heroes) {
-      if (ally.heroId !== caster.heroId) {
+      if (ally.heroId !== caster.heroId && ally.currentHp > 0) {
         ally.currentMana = Math.min(ally.maxMana, ally.currentMana + Math.max(1, Math.round(ally.maxMana * 0.2)));
       }
     }
@@ -335,11 +445,20 @@ export function executeHeroSkill(
     }
   }
 
-  return { board, heroes, enemies, teamHp, logs, floatingDamages, bossHalfHpTriggeredIds };
+  return {
+    board,
+    heroes,
+    enemies,
+    teamHp: heroes.reduce((s, h) => s + h.currentHp, 0),
+    logs,
+    floatingDamages,
+    bossHalfHpTriggeredIds,
+  };
 }
 
 export interface EnemyTurnOutcome {
   board: TileData[][];
+  heroes: HeroRuntimeState[];
   enemies: EnemyRuntimeState[];
   teamHp: number;
   teamShield: number;
@@ -350,16 +469,16 @@ export interface EnemyTurnOutcome {
 
 export function executeEnemyTurn(
   boardIn: TileData[][],
-  heroes: HeroRuntimeState[],
+  heroesIn: HeroRuntimeState[],
   enemiesIn: EnemyRuntimeState[],
-  teamHpIn: number,
   teamShieldIn: number,
   weatherIn: WeatherType,
-  maxComboThisTurn: number
+  maxComboThisTurn: number,
+  rng: () => number = Math.random
 ): EnemyTurnOutcome {
   let board = boardIn;
+  const heroes = heroesIn.map((h) => ({ ...h }));
   const enemies = enemiesIn.map((e) => ({ ...e }));
-  let teamHp = teamHpIn;
   let teamShield = teamShieldIn;
   let weather = weatherIn;
   const logs: string[] = [];
@@ -368,7 +487,7 @@ export function executeEnemyTurn(
   // Long Kỵ Tướng: đánh truy kích khi combo >= 4
   if (maxComboThisTurn >= 4) {
     for (const h of heroes) {
-      if (h.activeBranch?.passiveKey === 'FollowUpCombo4') {
+      if (h.currentHp > 0 && h.activeBranch?.passiveKey === 'FollowUpCombo4') {
         const target = enemies.find((e) => e.currentHp > 0);
         if (target) {
           const bonus = Math.max(25, Math.round(h.atk * 0.75));
@@ -380,20 +499,21 @@ export function executeEnemyTurn(
     }
   }
 
-  // Thùng dầu đếm ngược Ô Sào
+  // Thùng dầu đếm ngược Ô Sào (đánh AOE cả 3 tướng)
   const barrelRes = tickCountdownBarrels(board);
   board = barrelRes.board;
   if (barrelRes.exploded > 0) {
-    const barrelDmg = barrelRes.exploded * 320;
-    const absorbed = Math.min(teamShield, barrelDmg);
-    teamShield -= absorbed;
-    teamHp = Math.max(0, teamHp - (barrelDmg - absorbed));
-    floatingDamages.push(mkFloat('TEAM', `-${barrelDmg} THÙNG DẦU!`, 'text-orange-400'));
-    logs.push(`🔥 ${barrelRes.exploded} Thùng Dầu Ô Sào phát nổ gây ${barrelDmg} sát thương!`);
+    const barrelDmg = barrelRes.exploded * 240;
+    for (const h of heroes) {
+      if (h.currentHp <= 0) continue;
+      const absorbed = Math.min(teamShield, barrelDmg);
+      teamShield -= absorbed;
+      const net = barrelDmg - absorbed;
+      h.currentHp = Math.max(0, h.currentHp - net);
+      floatingDamages.push(mkFloat(`HERO:${h.heroId}`, `-${net} THÙNG DẦU!`, 'text-orange-400'));
+    }
+    logs.push(`🔥 ${barrelRes.exploded} Thùng Dầu Ô Sào phát nổ gây ${barrelDmg} sát thương lên toàn đội!`);
   }
-
-  const avgDef =
-    heroes.length > 0 ? heroes.reduce((sum, h) => sum + h.def, 0) / heroes.length : 50;
 
   for (const enemy of enemies) {
     if (enemy.currentHp <= 0) continue;
@@ -446,18 +566,31 @@ export function executeEnemyTurn(
     enemy.turnsUntilAttack -= 1;
     if (enemy.turnsUntilAttack <= 0) {
       enemy.turnsUntilAttack = enemy.config.attackInterval;
+      enemy.atbProgress = 0;
       const enrageBonus = enemy.config.isBoss && enemy.halfHpTriggered ? 1.25 : 1.0;
-      const rawDmg = Math.max(45, Math.round(enemy.config.atk * enrageBonus - avgDef * 0.3));
-      const absorbed = Math.min(teamShield, rawDmg);
-      teamShield -= absorbed;
-      const netDmg = rawDmg - absorbed;
-      teamHp = Math.max(0, teamHp - netDmg);
-      floatingDamages.push(
-        mkFloat('TEAM', `-${netDmg}${enrageBonus > 1 ? ' CUỒNG BẠO!' : ''}`, 'text-red-400')
+      const strike = applyDamageToRandomHero(
+        heroes,
+        Math.round(enemy.config.atk * enrageBonus),
+        teamShield,
+        enrageBonus > 1 ? ' CUỒNG BẠO!' : '',
+        rng
       );
-      logs.push(`⚔️ ${enemy.config.name} tấn công gây ${netDmg} sát thương!`);
+      teamShield = strike.teamShield;
+      if (strike.floatDmg) floatingDamages.push(strike.floatDmg);
+      if (strike.hitHeroName) {
+        logs.push(`⚔️ ${enemy.config.name} tấn công ${strike.hitHeroName} -${strike.netDamage} HP!`);
+      }
     }
   }
 
-  return { board, enemies, teamHp, teamShield, weather, logs, floatingDamages };
+  return {
+    board,
+    heroes,
+    enemies,
+    teamHp: heroes.reduce((s, h) => s + h.currentHp, 0),
+    teamShield,
+    weather,
+    logs,
+    floatingDamages,
+  };
 }
